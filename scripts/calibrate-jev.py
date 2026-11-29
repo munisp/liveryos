@@ -44,7 +44,8 @@ def load_json(path: str) -> list:
 
 def load_dsn(dsn: str, tenant: str) -> list:
     query = ("SELECT intent_true, intent_pred, confidence, complexity, "
-             "action, outcome_ok FROM jev_decision_log WHERE tenant = %s")
+             "action, outcome_ok FROM jev_decision_log WHERE tenant = %s "
+             "AND intent_true <> 'unlabeled'")  # only graded truth feeds calibration
     try:
         import psycopg  # psycopg 3
         with psycopg.connect(dsn) as conn:

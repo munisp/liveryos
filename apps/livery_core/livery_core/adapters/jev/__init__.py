@@ -50,6 +50,17 @@ from .calibrate import (
     render_report,
 )
 
+from .decision_log import (
+    UNLABELED,
+    CALIBRATION_SQL,
+    DecisionLogError,
+    DecisionLogWriter,
+    InMemoryDecisionLog,
+    LabelConflictError,
+    insert_params,
+    label_params,
+)
+
 __all__ = [
     "Decision", "JevClient", "JevError", "JevTimeout", "NotConfiguredError",
     "PIIFenceError", "check_state",
@@ -61,4 +72,6 @@ __all__ = [
     "MIN_SAMPLES_FOR_SUGGESTION", "TARGET_AUTO_QUOTE_SUCCESS",
     "CalibrationBucket", "CalibrationReport", "RecordedDecision", "calibrate",
     "records_from_rows", "render_report",
+    "UNLABELED", "CALIBRATION_SQL", "DecisionLogError", "DecisionLogWriter",
+    "InMemoryDecisionLog", "LabelConflictError", "insert_params", "label_params",
 ]
