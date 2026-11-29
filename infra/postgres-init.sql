@@ -181,3 +181,21 @@ CREATE TABLE IF NOT EXISTS flight_snapshots (
     terminal        TEXT,
     UNIQUE (tenant, flight, observed_at)
 );
+
+-- Jev decision log: every triage/guardrail decision worth grading, with
+-- human truth and outcome added later. confidence NULL means a fallback
+-- rules record (provenance, not absence of data). The calibration CLI
+-- (scripts/calibrate-jev.py) reads this — advisory suggestions only.
+CREATE TABLE IF NOT EXISTS jev_decision_log (
+    id              BIGSERIAL PRIMARY KEY,
+    tenant          TEXT NOT NULL,
+    recorded_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    intent_true     TEXT NOT NULL,           -- human-verified label
+    intent_pred     TEXT NOT NULL,           -- what the decision layer said
+    confidence      DOUBLE PRECISION,        -- NULL for fallback-rules records
+    complexity      INT NOT NULL CHECK (complexity BETWEEN 1 AND 5),
+    action          TEXT NOT NULL CHECK (action IN ('auto_quote', 'llm_assist', 'human')),
+    outcome_ok      BOOLEAN                  -- NULL = pending/unknown
+);
+CREATE INDEX IF NOT EXISTS jev_decision_log_tenant_idx
+    ON jev_decision_log (tenant, recorded_at);

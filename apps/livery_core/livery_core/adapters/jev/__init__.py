@@ -46,6 +46,8 @@ from .calibrate import (
     CalibrationReport,
     RecordedDecision,
     calibrate,
+    records_from_rows,
+    render_report,
 )
 
 __all__ = [
@@ -58,4 +60,5 @@ __all__ = [
     "ConciergeIntake", "request_triaged", "voice_response_gated",
     "MIN_SAMPLES_FOR_SUGGESTION", "TARGET_AUTO_QUOTE_SUCCESS",
     "CalibrationBucket", "CalibrationReport", "RecordedDecision", "calibrate",
+    "records_from_rows", "render_report",
 ]

@@ -142,3 +142,56 @@ def calibrate(records: Sequence[RecordedDecision],
         expected_calibration_error=_ece(buckets),
         auto_quote_count=len(aq), auto_quote_success_rate=aq_rate,
         suggested_threshold=suggestion, suggestion_reason=reason)
+
+
+def records_from_rows(rows) -> tuple:
+    """Map dict rows (JSON/DB shaped) to RecordedDecision, validating hard.
+    A malformed row is a loud error, not a skipped record — silently dropping
+    data is how calibration reports become fiction."""
+    out = []
+    for i, r in enumerate(rows):
+        try:
+            conf = r.get("confidence")
+            conf = float(conf) if conf is not None else None
+            if conf is not None and (conf < 0.0 or conf > 1.0):
+                raise ValueError("confidence out of range")
+            comp = int(r["complexity"])
+            outcome = r.get("outcome_ok")
+            out.append(RecordedDecision(
+                intent_true=str(r["intent_true"]),
+                intent_pred=str(r["intent_pred"]),
+                confidence=conf,
+                complexity=comp,
+                action=str(r["action"]),
+                outcome_ok=(None if outcome is None else bool(outcome))))
+        except (KeyError, TypeError, ValueError) as e:
+            raise ValueError(f"row {i}: malformed record ({e}) — fix the "
+                             "data, not the report.") from e
+    return tuple(out)
+
+
+def render_report(report: CalibrationReport, tenant: str) -> str:
+    """Human-readable ops report. Prints honest Nones as '-'."""
+    def fmt(v):
+        return "-" if v is None else (f"{v:.4f}" if isinstance(v, float)
+                                      else str(v))
+    lines = [
+        f"Jev calibration report — tenant {tenant}",
+        f"records: {report.n_records}",
+        f"expected calibration error: {fmt(report.expected_calibration_error)}",
+        f"auto-quote: {report.auto_quote_count} decisions, "
+        f"success {fmt(report.auto_quote_success_rate)}",
+        "",
+        "confidence buckets (band | n | mean conf | empirical accuracy):",
+    ]
+    for b in report.buckets:
+        if b.count:
+            lines.append(f"  [{b.lo:.1f},{b.hi:.1f}) | {b.count:>4} | "
+                         f"{fmt(b.mean_confidence):>6} | {fmt(b.empirical_accuracy)}")
+    lines += [
+        "",
+        f"suggested auto-quote threshold: "
+        f"{'none' if report.suggested_threshold is None else format(report.suggested_threshold, '.2f')}",
+        f"reason: {report.suggestion_reason}",
+    ]
+    return "\n".join(lines)
