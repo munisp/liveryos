@@ -112,11 +112,13 @@ class MaskingPool:
 
     # Guard against the classic bug: handing out a number still active.
     def assign_specific(self, proxy_number: str, **kwargs) -> MaskingAssignment:
-        if proxy_number in self._active and self._active[proxy_number].active():
+        now = kwargs.pop("now", None) or datetime.now(timezone.utc)
+        # Activeness is judged by the CALLER'S clock — wall clock here would
+        # disagree with assign()/dial_target() and break time-aware callers.
+        if proxy_number in self._active and self._active[proxy_number].active(now):
             raise NumberInUseError(f"{proxy_number} still active elsewhere")
         if proxy_number not in self._available:
             raise NotProvisionedError(f"{proxy_number} not in pool")
-        now = kwargs.pop("now", None) or datetime.now(timezone.utc)
         self._available.remove(proxy_number)
         ttl = kwargs.pop("ttl", DEFAULT_TTL)
         a = MaskingAssignment(proxy_number=proxy_number,
