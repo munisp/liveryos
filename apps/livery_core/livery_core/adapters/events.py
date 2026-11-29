@@ -26,6 +26,8 @@ EVENT_TYPES = (
     "affiliate.commission_pending_quote",
     "trip.rebooked",
     "flight.status_changed",
+    "concierge.request_triaged",
+    "voice.response_gated",
 )
 
 
