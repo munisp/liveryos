@@ -13,6 +13,7 @@ services:
       - centrifugo
       - metabase
       - livekit
+      - chatwoot
     ports:
       - "80:80"
       - "443:443"
@@ -32,6 +33,9 @@ services:
 
   livery-db:
     ports: []        # no public Postgres — the dev port mapping was convenience
+
+  chatwoot:
+    ports: []        # reachable only via Caddy (chat.example.com)
 
   livekit:
     ports:

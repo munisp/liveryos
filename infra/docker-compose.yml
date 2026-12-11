@@ -184,6 +184,48 @@ services:
     ports:
       - "8090:8090"
 
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    # MIT. Unified agent inbox: WhatsApp (via existing Meta adapter / Twilio
+    # sender), email (IMAP/SMTP inbox), SMS, and future channels. One
+    # conversation thread per contact across all channels.
+    # NOTE: rails assets:precompile + inbox setup are one-time UI/CLI steps
+    # (see docs/integrations/chatwoot.md). The container boots the Rails app
+    # but channels are configured through the Chatwoot web UI.
+    depends_on:
+      livery-db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-changeme-32-char-minimum-required}
+      POSTGRES_HOST: livery-db
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-changeme}
+      POSTGRES_DATABASE: chatwoot
+      REDIS_URL: redis://redis:6379/3
+      RAILS_ENV: production
+      NODE_ENV: production
+      INSTALLATION_ENV: docker
+      # SMTP / IMAP for email inbox — env-blocked until credentials are provided
+      SMTP_ADDRESS: ${CHATWOOT_SMTP_ADDRESS:-}
+      SMTP_PORT: ${CHATWOOT_SMTP_PORT:-587}
+      SMTP_USERNAME: ${CHATWOOT_SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${CHATWOOT_SMTP_PASSWORD:-}
+      SMTP_AUTHENTICATION: login
+      SMTP_ENABLE_STARTTLS_AUTO: "true"
+      # WhatsApp / Twilio sender — env-blocked until Meta approval / Twilio creds
+      TWILIO_ACCOUNT_SID: ${CHATWOOT_TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${CHATWOOT_TWILIO_AUTH_TOKEN:-}
+      # API token for livery_core to call Chatwoot
+      CHATWOOT_API_TOKEN: ${CHATWOOT_API_TOKEN:-}
+      CHATWOOT_ACCOUNT_ID: ${CHATWOOT_ACCOUNT_ID:-1}
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - chatwoot-data:/app/storage
+
   livekit:
     image: livekit/livekit-server:v1.8
     # Apache-2.0. WebRTC/SIP substrate for masked passenger↔driver calls
@@ -257,3 +299,4 @@ volumes:
   metabase-db-data:
   longcat-models:
   voice-profiles:
+  chatwoot-data:

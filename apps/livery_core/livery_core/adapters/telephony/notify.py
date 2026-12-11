@@ -31,6 +31,7 @@ class Channel(str, Enum):
     WHATSAPP = "whatsapp"
     SMS = "sms"
     VOICE = "voice"
+    EMAIL = "email"
 
 
 @dataclass(frozen=True)
@@ -71,10 +72,18 @@ _CRITICAL_EVENTS = {"booking.cancelled", "trip.rebooked"}
 def default_channel_policy(market: str, event_type: str,
                            whatsapp_opted_in: bool = True) -> "list[Channel]":
     """Ordered channel fallback. First channel the worker can deliver wins;
-    the rest are fallback, not duplicates."""
+    the rest are fallback, not duplicates.
+
+    PT corporate / invoice events prefer email where natural.
+    """
     market = market.upper()
-    primary_first = [Channel.WHATSAPP, Channel.SMS] if market == "NG" \
-        else [Channel.SMS, Channel.WHATSAPP]
+    is_invoice = event_type.startswith("invoice.")
+    if market == "NG":
+        primary_first = [Channel.WHATSAPP, Channel.SMS]
+    elif is_invoice:
+        primary_first = [Channel.EMAIL, Channel.SMS, Channel.WHATSAPP]
+    else:
+        primary_first = [Channel.SMS, Channel.WHATSAPP]
     if not whatsapp_opted_in:
         primary_first = [c for c in primary_first if c != Channel.WHATSAPP]
         if not primary_first:
