@@ -1,0 +1,6 @@
+{
+  "note": "LiveryOS outbox -> CE webhook (Python-signed; CE Receiver.Verify must accept; topic in CE allowlist)",
+  "secret": "contract-test-webhook-secret",
+  "body": "{\"event_id\": \"evt-00000000-0000-4000-8000-000000000001\", \"type\": \"booking.created\", \"tenant\": \"lisboa_prime\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"booking_id\": \"bk_0001\", \"quote_id\": \"q_0001\", \"amount_minor\": 2450, \"currency\": \"EUR\"}}",
+  "signature": "sha256=fb2243d2dd986d4855b330f8c51c2ab89a305038a28206358cdea7e4a6e75286"
+}

@@ -1,0 +1,4 @@
+{
+  "note": "CE -\u003e LiveryOS POST /api/partner/quotes (Go client marshal)",
+  "body": "{\"pickup\":\"R. Augusta 120, Lisboa\",\"dropoff\":\"Aeroporto Humberto Delgado\",\"pickup_at\":\"2026-12-12T09:30:00Z\",\"passengers\":2,\"service_type\":\"transport\",\"currency\":\"EUR\",\"correlation_id\":\"sr_00000000-0000-4000-8000-000000000001\"}"
+}

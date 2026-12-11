@@ -1,0 +1,4 @@
+{
+  "note": "LiveryOS Jev -> CE triage response (engine=jev, confidence>=threshold routes auto)",
+  "body": "{\"intent\":\"book_ride\",\"confidence\":0.93,\"complexity\":1,\"action\":\"auto_quote\",\"engine\":\"jev\"}"
+}

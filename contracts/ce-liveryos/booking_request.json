@@ -1,0 +1,5 @@
+{
+  "note": "CE -\u003e LiveryOS POST /api/partner/bookings (Go client marshal); key travels in the Idempotency-Key header",
+  "body": "{\"quote_id\":\"q_0001\",\"correlation_id\":\"sr_00000000-0000-4000-8000-000000000001\",\"notes\":\"VIP - meet \\u0026 greet\"}",
+  "idempotency_key": "idem-00000000-0000-4000-8000-000000000001"
+}

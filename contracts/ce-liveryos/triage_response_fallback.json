@@ -1,0 +1,4 @@
+{
+  "note": "LiveryOS fallback -> CE triage response (confidence=null; CE must NEVER auto-route on fallback provenance)",
+  "body": "{\"intent\":\"book_ride\",\"confidence\":null,\"complexity\":2,\"action\":\"auto_quote\",\"engine\":\"fallback-rules\"}"
+}

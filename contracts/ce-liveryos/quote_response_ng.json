@@ -1,0 +1,4 @@
+{
+  "note": "LiveryOS -> CE quote response (NG market, NGN minor units; CE RequestQuote must accept for NG clients)",
+  "body": "{\"quote_id\":\"q_0002\",\"amount_minor\":1850000,\"currency\":\"NGN\",\"expires_at\":\"2026-12-12T17:45:00Z\",\"engine\":\"rate_engine\"}"
+}

@@ -41,10 +41,21 @@ from .concierge_bridge import (
     map_service_request,
     validate_federation_claims,
 )
+from .partner_api import (
+    PartnerApiError,
+    build_quote_response,
+    build_triage_response,
+    validate_booking_request,
+    validate_quote_request,
+    validate_triage_request,
+)
 
 __all__ = [
     "BridgeError", "CE_EVENT_TOPICS", "DEMAND_PARTNER_SCOPES",
     "SUPPLY_FLEET_SCOPES", "ConciergeBridge", "FederationClaims",
     "PartnerOnboarding", "ServiceRequestError", "map_service_request",
     "validate_federation_claims",
+    "PartnerApiError", "build_quote_response", "build_triage_response",
+    "validate_booking_request", "validate_quote_request",
+    "validate_triage_request",
 ]

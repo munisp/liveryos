@@ -1,0 +1,6 @@
+{
+  "note": "LiveryOS outbox -> CE webhook (Python-signed; CE Receiver.Verify must accept; topic in CE allowlist)",
+  "secret": "contract-test-webhook-secret",
+  "body": "{\"event_id\": \"evt-00000000-0000-4000-8000-000000000003\", \"type\": \"invoice.paid\", \"tenant\": \"lagos_vip\", \"occurred_at\": \"2026-12-11T13:00:00+00:00\", \"payload\": {\"invoice_id\": \"inv_0007\", \"amount_minor\": 1850000, \"currency\": \"NGN\"}}",
+  "signature": "sha256=75610a4bbb3aaee5720fd0b475c8dc1824257d3e89cad04f7ea615144f7eb7ef"
+}

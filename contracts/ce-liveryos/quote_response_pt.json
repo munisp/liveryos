@@ -1,0 +1,4 @@
+{
+  "note": "LiveryOS -> CE quote response (rate engine; CE RequestQuote must accept and re-check currency)",
+  "body": "{\"quote_id\":\"q_0001\",\"amount_minor\":2450,\"currency\":\"EUR\",\"expires_at\":\"2026-12-12T09:15:00Z\",\"engine\":\"rate_engine\"}"
+}

@@ -1,0 +1,4 @@
+{
+  "note": "CE -\u003e LiveryOS POST /api/partner/jev/triage (Go TriageHook marshal)",
+  "body": "{\"tenant\":\"lisboa_prime\",\"channel\":\"whatsapp\",\"message_ref\":\"sha256:e4d41ec28f29800771aa20bb50df6ae610de0924fd94ab25e74a30195d8cc235\",\"metadata\":{\"lang\":\"pt\"}}"
+}
