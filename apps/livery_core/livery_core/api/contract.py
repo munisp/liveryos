@@ -145,3 +145,58 @@ def driver_position_report(tenant: str, driver_id: str, device_id: str,
         "recorded_at": recorded_at.isoformat().replace("+00:00", "Z"),
         "accepted": True,
     })
+
+
+# --------------------------------------------------------------------------
+# Driver extras capture (Phase AO-2 — GA parity: tolls/parking/waiting)
+# --------------------------------------------------------------------------
+
+class ExtrasRepo(Protocol):
+    """Persistence boundary for captured extras — bench impl stores on the
+    Livery Ride doc (livery_extras JSON)."""
+    def get_currency(self, tenant: str, ride_id: str) -> Optional[str]: ...
+    def get_extras(self, tenant: str, ride_id: str) -> list: ...
+    def append_extra(self, tenant: str, ride_id: str, extra: dict) -> None: ...
+
+
+def driver_capture_extra(repo: ExtrasRepo, *, tenant: str, ride_id: str,
+                         kind: str, currency_hint: str = "",
+                         amount_minor: Optional[int] = None,
+                         waiting_minutes: Optional[int] = None,
+                         waiting_rate_minor: Optional[int] = None,
+                         note: str = "",
+                         receipt_ref: Optional[str] = None) -> dict:
+    """Driver app extras action. All validation is server-side (the PWA is
+    a hint layer only): waiting is computed from minutes x rate — a typed
+    waiting amount never reaches the invoice; cash extras are receipt-
+    gated; currency must equal the ride's currency."""
+    from ..dispatch.extras import (ExtrasError, cash_extra, extras_total,
+                                   validate_extras, waiting_extra)
+    currency = repo.get_currency(tenant, ride_id)
+    if currency is None:
+        return err("not_found", f"no ride {ride_id}")
+    try:
+        if kind == "waiting":
+            extra = waiting_extra(minutes=int(waiting_minutes or 0),
+                                  rate_per_minute_minor=int(
+                                      waiting_rate_minor or 0),
+                                  currency=currency, note=note)
+        else:
+            extra = cash_extra(kind=kind, amount_minor=int(amount_minor or 0),
+                               currency=currency, note=note,
+                               receipt_ref=receipt_ref)
+        existing = repo.get_extras(tenant, ride_id)
+        from ..dispatch.extras import Extra
+        batch = [Extra(**e) if isinstance(e, dict) else e for e in existing] \
+            + [extra]
+        validate_extras(batch, booking_currency=currency)
+    except (ExtrasError, ValueError) as e:
+        return err("bad_extra", str(e))
+    repo.append_extra(tenant, ride_id, {
+        "kind": extra.kind, "amount_minor": extra.amount_minor,
+        "currency": extra.currency, "note": extra.note,
+        "receipt_ref": extra.receipt_ref,
+        "waiting_minutes": extra.waiting_minutes})
+    return ok({"ride_id": ride_id, "kind": extra.kind,
+               "amount_minor": extra.amount_minor, "currency": currency,
+               "extras_total_minor": extras_total(batch)})

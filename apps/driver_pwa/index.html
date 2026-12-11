@@ -51,6 +51,34 @@
     <button id="toggleGps">Start position reporting</button>
     <div id="queue"></div>
   </div>
+
+  <div class="card" id="extrasCard" hidden>
+    <span class="muted">Extras — tolls, parking, waiting (Phase AO-2)</span>
+    <label for="extraKind">Kind</label>
+    <select id="extraKind">
+      <option value="tolls">Tolls</option>
+      <option value="parking">Parking</option>
+      <option value="waiting">Waiting time</option>
+    </select>
+    <div id="cashFields">
+      <label for="extraAmount">Amount (major units, e.g. 4.50)</label>
+      <input id="extraAmount" inputmode="decimal" placeholder="0.00">
+      <label for="extraReceipt">Receipt ref (required above the receipt threshold)</label>
+      <input id="extraReceipt" placeholder="e.g. photo id">
+    </div>
+    <div id="waitingFields" hidden>
+      <label for="extraMinutes">Waiting minutes</label>
+      <input id="extraMinutes" inputmode="numeric" placeholder="e.g. 15">
+      <label for="extraRate">Rate per minute (minor units, from dispatch)</label>
+      <input id="extraRate" inputmode="numeric" placeholder="e.g. 100">
+      <div class="muted">Waiting is computed — you never type the amount.</div>
+    </div>
+    <label for="extraNote">Note</label>
+    <input id="extraNote" placeholder="optional">
+    <button id="addExtra">Add extra</button>
+    <div id="extrasLine" style="margin:6px 0">—</div>
+    <div id="extrasQueue"></div>
+  </div>
 </main>
 <script src="app.js"></script>
 </body>
