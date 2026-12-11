@@ -42,6 +42,7 @@ from .concierge_bridge import (
     validate_federation_claims,
 )
 from .jwks import FederationError, JwksVerifier, rs256_verify
+from .partner_http import make_partner_app
 from .partner_flow import (
     Estimation,
     InMemoryBookingStore,
@@ -68,5 +69,5 @@ __all__ = [
     "validate_triage_request",
     "FederationError", "JwksVerifier", "rs256_verify",
     "Estimation", "InMemoryBookingStore", "InMemoryQuoteStore",
-    "PartnerFlow", "PartnerFlowError",
+    "PartnerFlow", "PartnerFlowError", "make_partner_app",
 ]
