@@ -1,0 +1,35 @@
+# ZERO-TRUST BASELINE: deny ALL ingress and egress inside the namespace.
+# Every flow a workload actually needs is then re-opened by an explicit
+# allow policy (cilium-allow-*.yaml). If a new service is deployed without
+# an allow policy it is unreachable BY DESIGN — that is the hardening.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: liveryos
+spec:
+  endpointSelector: {}          # every pod in the namespace
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# DNS is the one universal need: allow egress to kube-dns only, port 53.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: liveryos
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP

@@ -1,0 +1,64 @@
+# Autoscaling — the "every individual and business in the country"
+# requirement executed in Kubernetes primitives.
+#
+# Web: HPA on CPU + latency (surge events scale web fast).
+# Saga workers: KEDA on Kafka consumer lag — the funds-flow backlog is
+# the scaling signal, because a growing lag means money is waiting.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: livery-web
+  namespace: liveryos
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: livery-web
+  minReplicas: 3               # latency floor — never an outage by scale
+  maxReplicas: 60              # cost ceiling — a runaway loop cannot bankrupt
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleUp:                   # fast up — Grand Prix surge is the business case
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Pods
+          value: 6
+          periodSeconds: 30
+    scaleDown:                 # slow down — never drop in-flight sagas
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: livery-saga-worker
+  namespace: liveryos
+spec:
+  scaleTargetRef:
+    name: livery-saga-worker
+  minReplicaCount: 2
+  maxReplicaCount: 40
+  pollingInterval: 10
+  cooldownPeriod: 300          # matches AutoscalePolicy.down_cooldown_s
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka.liveryos.svc:9092
+        consumerGroup: saga-workers
+        topic: funds.commands
+        lagThreshold: "50"     # matches target_queue_per_replica
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka.liveryos.svc:9092
+        consumerGroup: saga-workers
+        topic: funds.settlements
+        lagThreshold: "50"

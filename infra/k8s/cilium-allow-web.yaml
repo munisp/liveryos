@@ -1,0 +1,42 @@
+# Web tier (Frappe/gunicorn + booking widget API):
+#   ingress  <- ingress controller only, L7 HTTP restricted to API paths
+#   egress   -> postgres, redis, kafka, keycloak (explicit identities)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-web
+  namespace: liveryos
+spec:
+  endpointSelector:
+    matchLabels:
+      app: livery-web
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ingress-nginx
+            k8s:app.kubernetes.io/name: ingress-nginx
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET|POST|PATCH|DELETE"
+                path: "^/(api|assets|files)/"
+  egress:
+    - toEndpoints:
+        - matchLabels: {app: postgres}
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels: {app: redis}
+      toPorts:
+        - ports: [{port: "6379", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels: {app: kafka}
+      toPorts:
+        - ports: [{port: "9092", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels: {app: keycloak}
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]

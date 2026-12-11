@@ -1,0 +1,36 @@
+# Hubble — eBPF-native flow observability. No sidecars, no packet
+# capture daemons: Cilium's eBPF programs emit flow events straight
+# from the kernel, so observability costs ~nothing at line rate.
+#
+# Why this matters for LiveryOS specifically: funds-flow incidents
+# (a saga stuck between Kafka and TigerBeetle) are diagnosed from
+# L3-L7 flow logs WITHOUT instrumenting application code.
+hubble:
+  enabled: true
+  relay:
+    enabled: true
+  ui:
+    enabled: true
+  metrics:
+    enabled:
+      - dns:query;ignoreAAAA
+      - drop
+      - tcp
+      - flow
+      - port-distribution
+      - icmp
+      - httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction
+    enableOpenMetrics: true
+  tls:
+    auto:
+      enabled: true
+      method: cronJob
+# eBPF host-level hardening: enforce policy on host network too, and
+# use eBPF kube-proxy replacement (no iptables hot path).
+kubeProxyReplacement: true
+hostFirewall:
+  enabled: true
+bpf:
+  masquerade: true
+loadBalancer:
+  mode: dsr                  # direct server return — no NAT latency on ingress

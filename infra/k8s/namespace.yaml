@@ -1,0 +1,10 @@
+# LiveryOS platform namespace. All workloads run here; Cilium enforces
+# identity-based zero-trust inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: liveryos
+  labels:
+    app.kubernetes.io/part-of: liveryos
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
