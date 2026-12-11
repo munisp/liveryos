@@ -35,7 +35,12 @@ from .partner_flow import PartnerFlow, PartnerFlowError
 
 ROLE = "demand_partner"
 ROUTE_SCOPES = {"/api/partner/quotes": "quotes.request",
-                "/api/partner/bookings": "bookings.create"}
+                "/api/partner/bookings": "bookings.create",
+                # supply-side ops (bench/dispatch/billing calls these —
+                # X-Api-Key only, federation tokens are demand-side)
+                "/api/ops/trips/assign": "ops.dispatch",
+                "/api/ops/invoices/paid": "ops.billing"}
+OPS_ROUTES = {"/api/ops/trips/assign", "/api/ops/invoices/paid"}
 
 STATUS = {
     200: "200 OK", 400: "400 Bad Request", 401: "401 Unauthorized",
@@ -76,6 +81,9 @@ def make_partner_app(*, flow: PartnerFlow,
 
     def authenticate(environ, path: str) -> tuple[str, str]:
         api_key = environ.get("HTTP_X_API_KEY", "")
+        if path in OPS_ROUTES and not api_key:
+            raise _HttpError(401, "missing_credentials",
+                             "ops routes require X-Api-Key")
         if api_key:
             if api_keys is None:
                 raise _HttpError(401, "api_key_not_accepted",
@@ -135,10 +143,27 @@ def make_partner_app(*, flow: PartnerFlow,
             if path.endswith("/quotes"):
                 result = flow.request_quote(body, tenant=tenant,
                                             market=market, rules=[])
-            else:
+            elif path.endswith("/bookings"):
                 result = flow.create_booking(
                     body, tenant=tenant, market=market,
                     idempotency_key=environ.get("HTTP_IDEMPOTENCY_KEY"))
+            elif path.endswith("/trips/assign"):
+                for f in ("booking_id", "driver_id", "vehicle_plate"):
+                    if not body.get(f):
+                        raise _HttpError(400, "bad_request",
+                                         f"assign requires {f}")
+                result = flow.assign_trip(
+                    tenant=tenant, booking_id=str(body["booking_id"]),
+                    driver_id=str(body["driver_id"]),
+                    vehicle_plate=str(body["vehicle_plate"]))
+            else:  # /api/ops/invoices/paid
+                for f in ("booking_id", "invoice_id"):
+                    if not body.get(f):
+                        raise _HttpError(400, "bad_request",
+                                         f"settle requires {f}")
+                result = flow.record_invoice_paid(
+                    tenant=tenant, booking_id=str(body["booking_id"]),
+                    invoice_id=str(body["invoice_id"]))
             status, payload = 200, result
         except _HttpError as e:
             status, payload = e.status, {"error": {"code": e.code,
@@ -146,7 +171,8 @@ def make_partner_app(*, flow: PartnerFlow,
         except (BridgeError, PartnerFlowError) as e:
             msg = str(e)
             conflict = ("already" in msg or "in-flight" in msg
-                        or "cannot assign" in msg)
+                        or "cannot assign" in msg
+                        or "only an assigned trip" in msg)
             status = 409 if conflict else 400
             payload = {"error": {"code": "refused", "message": msg}}
         body_out = json.dumps(payload).encode()

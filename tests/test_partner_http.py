@@ -267,3 +267,82 @@ def test_api_key_tenant_fence():
     app, key, _ = keyed_app(tenant="lagos_vip")
     s, body = call_keyed(app, "/api/partner/quotes", QUOTE_PT, key)
     assert s == 400 and "never converts" in body["error"]["message"]
+
+
+# --- ops routes (supply-side: dispatch assign, billing settle) -----------
+
+def ops_app():
+    store = InMemoryApiKeyStore()
+    partner_key, _ = issue_key(store, tenant="lisboa_prime", label="ce",
+                               scopes=frozenset({"quotes.request",
+                                                 "bookings.create"}))
+    ops_key, _ = issue_key(store, tenant="lisboa_prime", label="bench",
+                           scopes=frozenset({"ops.dispatch", "ops.billing"}))
+    outbox = []
+    flow = PartnerFlow(
+        estimator=lambda p, d: Estimation(base_minor=2450,
+                                          pickup_lat=0.0, pickup_lng=0.0),
+        guard=IdempotencyGuard(InMemoryIdemStore()),
+        quote_store=InMemoryQuoteStore(),
+        booking_store=InMemoryBookingStore(),
+        outbox_sink=outbox.append)
+    v, _ = test_jwks.verifier()
+    app = make_partner_app(
+        flow=flow, claims_verifier=v.verify, allowed_issuers=ISSUERS,
+        tenants=TENANTS, api_keys=store,
+        now=lambda: datetime.fromtimestamp(test_jwks.NOW, tz=timezone.utc))
+    return app, partner_key, ops_key, outbox
+
+
+def book_via_partner(app, partner_key):
+    _, q = call_keyed(app, "/api/partner/quotes", QUOTE_PT, partner_key)
+    _, b = call_keyed(app, "/api/partner/bookings",
+                      {"quote_id": q["quote_id"],
+                       "correlation_id": QUOTE_PT["correlation_id"]},
+                      partner_key, idem="ops-k1")
+    return b["booking_id"]
+
+
+def test_ops_full_lifecycle_over_http():
+    app, partner_key, ops_key, outbox = ops_app()
+    booking_id = book_via_partner(app, partner_key)
+    s, a = call_keyed(app, "/api/ops/trips/assign",
+                      {"booking_id": booking_id, "driver_id": "drv_1",
+                       "vehicle_plate": "12-AB-34"}, ops_key)
+    assert s == 200 and a["status"] == "assigned"
+    s, p = call_keyed(app, "/api/ops/invoices/paid",
+                      {"booking_id": booking_id, "invoice_id": "inv_1"},
+                      ops_key)
+    assert s == 200 and p["amount_minor"] == 2450 and p["currency"] == "EUR"
+    assert [r.type for r in outbox] == [
+        "booking.created", "trip.assigned", "invoice.paid"]
+
+
+def test_ops_scope_enforced():
+    app, partner_key, ops_key, _ = ops_app()
+    booking_id = book_via_partner(app, partner_key)
+    # the partner key must NOT drive ops
+    s, body = call_keyed(app, "/api/ops/trips/assign",
+                         {"booking_id": booking_id, "driver_id": "d",
+                          "vehicle_plate": "p"}, partner_key)
+    assert s == 403 and "ops.dispatch" in body["error"]["message"]
+    # and the ops key must NOT book demand
+    s, body = call_keyed(app, "/api/partner/bookings", {}, ops_key, idem="x")
+    assert s == 403 and "bookings.create" in body["error"]["message"]
+
+
+def test_ops_bearer_refused():
+    app, _, _, _ = ops_app()
+    status, body = call(app, "/api/ops/trips/assign",
+                        {"booking_id": "bk", "driver_id": "d",
+                         "vehicle_plate": "p"}, tok=token())
+    assert status == 401
+
+
+def test_ops_settle_before_assign_409():
+    app, partner_key, ops_key, _ = ops_app()
+    booking_id = book_via_partner(app, partner_key)
+    s, body = call_keyed(app, "/api/ops/invoices/paid",
+                         {"booking_id": booking_id, "invoice_id": "inv_1"},
+                         ops_key)
+    assert s == 409
