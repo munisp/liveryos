@@ -1,0 +1,101 @@
+"""Bench surface for lost & found (Phase AS).
+
+REST:
+    POST /api/method/livery_core.api.lost_found_api.report_case
+    GET  /api/method/livery_core.api.lost_found_api.ride_cases
+    POST /api/method/livery_core.api.lost_found_api.suggest
+
+Rules live in dispatch/lost_found.py (proven in pytest). A case is born
+LOST or FOUND; match suggestions are SUGGESTIONS — a human confirms
+(matched_case is never set by the matcher itself).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from ..dispatch.lost_found import LostFoundCase, suggest_matches
+
+DOCTYPE = "Livery Lost Found"
+
+
+def _import_frappe(fr):
+    if fr is not None:
+        return fr
+    import frappe  # noqa: PLC0415 — bench only
+    return frappe
+
+
+def _whitelist(fn, methods=("POST",)):
+    try:
+        import frappe  # noqa: PLC0415
+        return frappe.whitelist(methods=list(methods))(fn)
+    except ImportError:
+        return fn
+
+
+def _doc_to_case(d) -> LostFoundCase:
+    at = d.reported_at
+    if isinstance(at, str):
+        at = datetime.fromisoformat(at).replace(tzinfo=timezone.utc)
+    return LostFoundCase(
+        case_id=d.case_id, tenant=d.tenant, ride=d.ride,
+        reporter=d.reporter, status=d.status, description=d.description,
+        reported_at=at, contact=d.contact or "",
+        matched_case=d.matched_case or None)
+
+
+@_whitelist
+def report_case(tenant: str, ride: str, reporter: str, status: str,
+                description: str, contact: str = "", *, fr=None) -> dict:
+    """File a LOST or FOUND case. Idempotent per content: the same
+    reporter filing the identical description twice for one ride returns
+    the existing case (double-taps are not two cases)."""
+    fr = _import_frappe(fr)
+    case = LostFoundCase(
+        case_id=uuid4().hex[:16], tenant=tenant, ride=ride,
+        reporter=reporter, status=status, description=description,
+        reported_at=datetime.now(timezone.utc), contact=contact)
+    existing = fr.get_all(DOCTYPE, filters={
+        "tenant": tenant, "ride": ride, "reporter": reporter,
+        "status": status, "description": description})
+    if existing:
+        return {"case_id": existing[0].case_id, "created": False}
+    fr.get_doc({
+        "doctype": DOCTYPE,
+        "name": case.case_id,
+        "case_id": case.case_id,
+        "tenant": tenant, "ride": ride, "reporter": reporter,
+        "status": status, "description": description,
+        "reported_at": case.reported_at.strftime("%Y-%m-%d %H:%M:%S"),
+        "contact": contact, "matched_case": "",
+    }).insert(ignore_permissions=True)
+    fr.logger("livery.lostfound").info(
+        {"lostfound": "reported", "case": case.case_id, "status": status})
+    return {"case_id": case.case_id, "created": True}
+
+
+def ride_cases(ride: str, *, fr=None) -> list:
+    fr = _import_frappe(fr)
+    return [{"case_id": d.case_id, "status": d.status,
+             "reporter": d.reporter, "description": d.description,
+             "matched_case": d.matched_case or None}
+            for d in fr.get_all(DOCTYPE, filters={"ride": ride})]
+
+
+def suggest(case_id: str, threshold: float = 0.5, *, fr=None) -> list:
+    """Match suggestions for one case against the tenant's open cases.
+    LOST x FOUND only; the human operator confirms — nothing here sets
+    matched_case."""
+    fr = _import_frappe(fr)
+    doc = fr.get_doc(DOCTYPE, case_id)
+    if doc is None:
+        return []
+    case = _doc_to_case(doc)
+    pool = [_doc_to_case(d) for d in fr.get_all(
+        DOCTYPE, filters={"tenant": case.tenant})]
+    hits = suggest_matches(case, pool, threshold=threshold)
+    return [{"case_id": h.case_id, "ride": h.ride,
+             "description": h.description} for h in hits]

@@ -1,0 +1,29 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+android {
+    namespace = "os.livery.driver"
+    compileSdk = 34
+    defaultConfig {
+        applicationId = "os.livery.driver"
+        minSdk = 24          // NG device economics: Android 7.0+ covers the fleet
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+    buildTypes {
+        release {
+            // R8 shrinking; signing config comes from CI secrets, never committed
+            shrinkResources true
+            minifyEnabled true
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+flutter { source = "../.." }

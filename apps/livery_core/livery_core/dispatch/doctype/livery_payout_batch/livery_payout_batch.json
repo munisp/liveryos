@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:batch_id",
+  "creation": "2026-12-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "batch_id", "tenant", "driver_id", "currency", "period_start",
+    "period_end", "lines", "total_minor", "status"
+  ],
+  "fields": [
+    {"fieldname": "batch_id", "fieldtype": "Data", "label": "Batch ID", "reqd": 1, "unique": 1},
+    {"fieldname": "tenant", "fieldtype": "Data", "label": "Tenant", "reqd": 1},
+    {"fieldname": "driver_id", "fieldtype": "Data", "label": "Driver", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "currency", "fieldtype": "Data", "label": "Currency", "reqd": 1},
+    {"fieldname": "period_start", "fieldtype": "Datetime", "label": "Period Start", "reqd": 1},
+    {"fieldname": "period_end", "fieldtype": "Datetime", "label": "Period End", "reqd": 1},
+    {"fieldname": "lines", "fieldtype": "JSON", "label": "Earning Lines", "reqd": 1},
+    {"fieldname": "total_minor", "fieldtype": "Int", "label": "Total (minor)", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "DRAFT\nAPPROVED\nPAID\nCANCELLED", "default": "DRAFT", "reqd": 1, "in_list_view": 1}
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-12-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Dispatch",
+  "name": "Livery Payout Batch",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {"create": 1, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+    {"create": 0, "delete": 0, "email": 0, "export": 0, "print": 0, "read": 1, "report": 0, "role": "Driver", "share": 0, "write": 0}
+  ],
+  "quick_entry": 0,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}
