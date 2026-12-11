@@ -24,10 +24,22 @@ doc_events = {
     "Payment Entry": {
         "on_submit": "livery_core.adapters.billing_events.on_payment",
     },
+    "Livery Ride": {
+        # dispatch lifecycle → trip.status_changed / trip.assigned for
+        # subscribers (CE projection, boards, passenger tracking)
+        "on_update": "livery_core.adapters.ride_events.on_update",
+    },
 }
 
 # Scheduled jobs (report Ch. 2 §2.2.8 — ERPNext's scheduler is Class A substrate)
 scheduler_events = {
+    "cron": {
+        # Phase AM: outbox drain — at-least-once delivery to CE with
+        # backoff + dead-letter. Every 5 minutes plus on-demand.
+        "*/5 * * * *": [
+            "livery_core.adapters.frappe_outbox.dispatch_pending",
+        ],
+    },
     "hourly": [
         "livery_core.adapters.position_ingest.poll_traccar_fallback",  # fallback only; webhooks are primary
     ],
@@ -35,3 +47,7 @@ scheduler_events = {
         "livery_core.adapters.compliance.check_chauffeur_expiry",      # gap item 12: licence/medical expiry alerts
     ],
 }
+
+# Phase AM: the livery_* fields the adapters read on standard doctypes.
+# Installed by `bench --site … migrate` (fixtures sync), never by hand.
+fixtures = ["Custom Field"]

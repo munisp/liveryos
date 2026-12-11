@@ -1,0 +1,62 @@
+[
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order",
+    "fieldname": "livery_booking_id",
+    "fieldtype": "Data",
+    "label": "Livery Booking ID",
+    "insert_after": "po_no",
+    "read_only": 1,
+    "unique": 0,
+    "description": "CE farm-in booking id — the join key between ERPNext commercial records and the partner seam (Phase AM)."
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order",
+    "fieldname": "livery_pickup_at",
+    "fieldtype": "Datetime",
+    "label": "Livery Pickup At",
+    "insert_after": "livery_booking_id",
+    "read_only": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order",
+    "fieldname": "livery_service_class",
+    "fieldtype": "Data",
+    "label": "Livery Service Class",
+    "insert_after": "livery_pickup_at",
+    "read_only": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order",
+    "fieldname": "livery_cancel_reason",
+    "fieldtype": "Small Text",
+    "label": "Livery Cancel Reason",
+    "insert_after": "livery_service_class",
+    "read_only": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Invoice",
+    "fieldname": "livery_booking_id",
+    "fieldtype": "Data",
+    "label": "Livery Booking ID",
+    "insert_after": "po_no",
+    "read_only": 1,
+    "unique": 0,
+    "description": "Carried from the Sales Order — lets invoice.paid events settle the CE farm-in projection (money thread)."
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Payment Entry",
+    "fieldname": "livery_booking_id",
+    "fieldtype": "Data",
+    "label": "Livery Booking ID",
+    "insert_after": "reference_no",
+    "read_only": 1,
+    "unique": 0,
+    "description": "Copied from the referenced invoice at sync time; the invoice.paid event payload carries it to CE."
+  }
+]

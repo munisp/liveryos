@@ -23,6 +23,11 @@
     "rate_trace",
     "affiliate_partner",
     "direction",
+    "livery_booking_id",
+    "livery_quote_id",
+    "livery_tenant",
+    "livery_correlation_id",
+    "livery_invoice_id",
     "incident_flag"
   ],
   "fields": [
@@ -44,6 +49,11 @@
     {"fieldname": "rate_trace", "fieldtype": "JSON", "label": "Rate Engine Trace", "read_only": 1},
     {"fieldname": "affiliate_partner", "fieldtype": "Link", "label": "Affiliate Partner", "options": "Supplier"},
     {"fieldname": "direction", "fieldtype": "Select", "label": "Farm Direction", "options": "\nfarm_in\nfarm_out"},
+    {"fieldname": "livery_booking_id", "fieldtype": "Data", "label": "Partner Booking ID", "unique": 1, "read_only": 1},
+    {"fieldname": "livery_quote_id", "fieldtype": "Data", "label": "Partner Quote ID", "read_only": 1},
+    {"fieldname": "livery_tenant", "fieldtype": "Data", "label": "Partner Tenant", "read_only": 1},
+    {"fieldname": "livery_correlation_id", "fieldtype": "Data", "label": "Correlation ID", "read_only": 1},
+    {"fieldname": "livery_invoice_id", "fieldtype": "Data", "label": "Partner Invoice ID", "read_only": 1},
     {"fieldname": "incident_flag", "fieldtype": "Check", "label": "Incident Flag", "default": "0"}
   ],
   "index_web_pages_for_search": 0,

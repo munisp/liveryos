@@ -10,13 +10,19 @@ from . import events
 
 
 def _emit(event):  # pragma: no cover — bench only
-    """Outbound delivery target. A dedicated "Livery Event Outbox" DocType
-    (append → scheduled dispatcher → subscriber endpoints, at-least-once
-    with event_id dedupe) lands with the console API in Phase 2 bench
-    integration. Until then events are logged — honest degrade: nothing
-    claims to have been "sent"."""
+    """Outbound delivery target (Phase AM): the "Livery Event Outbox"
+    DocType — append here, the scheduled dispatcher
+    (adapters/frappe_outbox.dispatch_pending, hooks.py cron) delivers
+    at-least-once with backoff + loud dead-letters. If the DocType is
+    not installed yet (mid-migration), events are logged — honest
+    degrade: nothing claims to have been queued."""
     import frappe  # noqa: PLC0415
-    frappe.logger("livery.events").info(event.to_dict())
+    from .frappe_outbox import emit  # noqa: PLC0415
+    try:
+        emit(event, fr=frappe)
+    except Exception:  # doctype missing mid-migration — log, never lose silently
+        frappe.logger("livery.events").error(
+            {"outbox": "emit_failed_fallback_log", **event.to_dict()})
 
 
 def on_submit(doc, method=None):  # pragma: no cover — bench only
