@@ -25,6 +25,16 @@ function fmtFare(minor, ccy) {
     .format(minor / 100);
 }
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 function render(d, meta) {
   $("ride").hidden = false;
   $("svc").textContent = d.service_class;
@@ -39,29 +49,43 @@ function render(d, meta) {
     ? "—"
     : `~${d.eta_minutes} min (${d.eta_source})`;   // source label — contract rule
   const live = meta && meta.live;
-  $("live").className = live ? "on" : "off";
+  $("live").className = live ? "liv-live on" : "liv-live off";
   $("live").textContent = live
     ? "● live — updates as they happen"
     : "● offline — showing last known state";
   $("updated").textContent = meta && meta.at
     ? `Last updated ${new Date(meta.at).toLocaleString()}`
     : "";
+  showOfflineBanner(!live);
 }
 
 async function load(ref) {
   $("err").textContent = "";
+  $("empty").hidden = true;
+  showSkeleton(true);
   const cached = localStorage.getItem(cacheKey(ref));
-  if (cached) render(JSON.parse(cached).data, { live: false, at: JSON.parse(cached).at });
+  if (cached) {
+    const parsed = JSON.parse(cached);
+    render(parsed.data, { live: false, at: parsed.at });
+    showSkeleton(false);
+  }
   try {
     const r = await fetch(`${API}.booking_view?ride_id=${encodeURIComponent(ref)}`);
     const j = await r.json();
-    if (!j.ok) { $("err").textContent = j.error.message; return; }
+    if (!j.ok) { $("err").textContent = j.error.message; showSkeleton(false); return; }
     localStorage.setItem(cacheKey(ref), JSON.stringify({ data: j.data, at: new Date().toISOString() }));
     render(j.data, { live: true, at: new Date().toISOString() });
+    showSkeleton(false);
     loadTrack(ref);
     subscribe(ref);
   } catch (e) {
-    if (!cached) $("err").textContent = "No connection and no saved copy of this booking yet.";
+    showSkeleton(false);
+    if (!cached) {
+      $("empty").hidden = false;
+      $("ride").hidden = true;
+      $("err").textContent = "No connection and no saved copy of this booking yet.";
+    }
+    showOfflineBanner(true);
   }
 }
 
@@ -88,10 +112,11 @@ function subscribe(ref) {
       loadTrack(ref);
     }
   });
-  cent.on("connected", () => { $("live").className = "on"; });
+  cent.on("connected", () => { $("live").className = "liv-live on"; showOfflineBanner(false); });
   cent.on("disconnected", () => {
-    $("live").className = "off";
+    $("live").className = "liv-live off";
     $("live").textContent = "● offline — showing last known state";
+    showOfflineBanner(true);
   });
   sub.subscribe();
   cent.connect();

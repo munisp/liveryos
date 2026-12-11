@@ -6,76 +6,72 @@
 <meta name="theme-color" content="#6B7B5E">
 <title>LiveryOS — Driver</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../shared/livery.css">
 <style>
-  :root { --ink:#333; --muted:#666; --line:#ddd; --accent:#6B7B5E; --bg:#f7f8f5; --card:#fff; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family: Georgia, serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--card); border-bottom:1px solid var(--line); padding:16px 20px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { margin:0; font-size:18px; }
-  #gps { font-size:12px; }
-  #gps.on { color:#4a7a52; } #gps.off { color:#a0653a; }
-  main { max-width:560px; margin:0 auto; padding:20px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
-  label { font-size:13px; color:var(--muted); display:block; margin-bottom:4px; }
-  input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:16px; margin-bottom:10px; }
-  .status { font-size:22px; letter-spacing:.04em; margin:6px 0 14px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:14px; font-size:15px; cursor:pointer; }
-  button:disabled { opacity:.35; cursor:not-allowed; }
-  button.warn { background:#a0653a; }
-  .muted { color:var(--muted); font-size:13px; }
-  #queue { font-size:13px; color:#a0653a; }
-  .err { color:#9a3d3d; font-size:14px; margin-top:8px; }
+  :root { --accent:#6B7B5E; }
 </style>
 </head>
 <body>
-<header><h1>LiveryOS — Driver</h1><span id="gps" class="off">● GPS off</span></header>
-<main>
-  <div class="card">
-    <label for="driver">Driver ID</label><input id="driver" placeholder="e.g. drv-7">
-    <label for="ride">Ride ID</label><input id="ride" placeholder="e.g. ride-1042">
-    <button id="load">Load ride</button>
+<div id="offlineBanner" class="liv-offline" role="status" aria-live="polite">● offline — changes will queue until reconnected</div>
+<header class="liv-header">
+  <h1>LiveryOS — Driver</h1>
+  <span id="gps" class="liv-live off" role="status" aria-live="polite">● GPS off</span>
+</header>
+<main class="liv-main">
+  <div class="liv-card">
+    <label class="liv-label" for="driver">Driver ID</label>
+    <input id="driver" placeholder="e.g. drv-7" aria-label="Driver ID">
+    <label class="liv-label" for="ride">Ride ID</label>
+    <input id="ride" placeholder="e.g. ride-1042" aria-label="Ride ID">
+    <button id="load" aria-label="Load ride">Load ride</button>
     <div class="err" id="err"></div>
   </div>
 
-  <div class="card" id="panel" hidden>
+  <div id="skeleton" class="liv-skeleton liv-skeleton-card" hidden></div>
+
+  <div class="liv-card" id="panel" hidden>
     <span class="muted">Current status</span>
-    <div class="status" id="status">—</div>
-    <div class="grid" id="buttons"></div>
+    <div class="liv-status" id="status">—</div>
+    <div class="liv-grid" id="buttons"></div>
     <div class="muted" id="hint"></div>
   </div>
 
-  <div class="card">
+  <div class="liv-empty" id="emptyPanel" hidden>
+    <strong>No ride loaded</strong>
+    Enter a driver and ride ID above to begin.
+  </div>
+
+  <div class="liv-card">
     <span class="muted">Position reporting</span>
     <div id="posline" style="margin:6px 0">—</div>
-    <button id="toggleGps">Start position reporting</button>
+    <button id="toggleGps" aria-label="Toggle GPS position reporting">Start position reporting</button>
     <div id="queue"></div>
   </div>
 
-  <div class="card" id="extrasCard" hidden>
+  <div class="liv-card" id="extrasCard" hidden>
     <span class="muted">Extras — tolls, parking, waiting (Phase AO-2)</span>
-    <label for="extraKind">Kind</label>
-    <select id="extraKind">
+    <label class="liv-label" for="extraKind">Kind</label>
+    <select id="extraKind" aria-label="Extra kind">
       <option value="tolls">Tolls</option>
       <option value="parking">Parking</option>
       <option value="waiting">Waiting time</option>
     </select>
     <div id="cashFields">
-      <label for="extraAmount">Amount (major units, e.g. 4.50)</label>
-      <input id="extraAmount" inputmode="decimal" placeholder="0.00">
-      <label for="extraReceipt">Receipt ref (required above the receipt threshold)</label>
-      <input id="extraReceipt" placeholder="e.g. photo id">
+      <label class="liv-label" for="extraAmount">Amount (major units, e.g. 4.50)</label>
+      <input id="extraAmount" inputmode="decimal" placeholder="0.00" aria-label="Extra amount">
+      <label class="liv-label" for="extraReceipt">Receipt ref (required above the receipt threshold)</label>
+      <input id="extraReceipt" placeholder="e.g. photo id" aria-label="Receipt reference">
     </div>
     <div id="waitingFields" hidden>
-      <label for="extraMinutes">Waiting minutes</label>
-      <input id="extraMinutes" inputmode="numeric" placeholder="e.g. 15">
-      <label for="extraRate">Rate per minute (minor units, from dispatch)</label>
-      <input id="extraRate" inputmode="numeric" placeholder="e.g. 100">
+      <label class="liv-label" for="extraMinutes">Waiting minutes</label>
+      <input id="extraMinutes" inputmode="numeric" placeholder="e.g. 15" aria-label="Waiting minutes">
+      <label class="liv-label" for="extraRate">Rate per minute (minor units, from dispatch)</label>
+      <input id="extraRate" inputmode="numeric" placeholder="e.g. 100" aria-label="Rate per minute">
       <div class="muted">Waiting is computed — you never type the amount.</div>
     </div>
-    <label for="extraNote">Note</label>
-    <input id="extraNote" placeholder="optional">
-    <button id="addExtra">Add extra</button>
+    <label class="liv-label" for="extraNote">Note</label>
+    <input id="extraNote" placeholder="optional" aria-label="Extra note">
+    <button id="addExtra" aria-label="Add extra">Add extra</button>
     <div id="extrasLine" style="margin:6px 0">—</div>
     <div id="extrasQueue"></div>
   </div>

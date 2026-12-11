@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f5d3a">
 <title>LiveryOS — Operations map</title>
+<link rel="stylesheet" href="../shared/livery.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; }
-  header { padding: 10px 16px; background: #2f5d3a; color: #fff;
-           display: flex; gap: 16px; align-items: baseline; }
-  #meta { font-size: 12px; opacity: .9; }
-  #map { height: calc(100vh - 44px); }
+  :root { --accent:#2f5d3a; }
+  #map { height: calc(100vh - 56px); }
+  .liv-header { padding: 12px 16px; }
 </style>
 </head>
 <body>
-<header>
-  <strong>Fleet map</strong>
-  <span id="meta">loading…</span>
+<div id="offlineBanner" class="liv-offline" role="status" aria-live="polite">● offline — map data may be stale</div>
+<header class="liv-header">
+  <h1>Fleet map</h1>
+  <span id="meta" class="liv-sub">loading…</span>
 </header>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"

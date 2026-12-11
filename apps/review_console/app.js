@@ -12,6 +12,16 @@ const API = "/api/method/livery_core.api.review";
 const $ = (id) => document.getElementById(id);
 const INTENTS = ["transport", "dining", "hotel", "multi_service", "unclear"];
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 async function api(path, body) {
   const res = await fetch(`${API}.${path}`, {
     method: "POST",
@@ -35,7 +45,7 @@ function fmtConfidence(c) {
 
 function renderRow(item) {
   const el = document.createElement("div");
-  el.className = "row";
+  el.className = "review-row";
   el.innerHTML = `
     <div class="meta">
       <span>predicted <b>${item.intent_pred}</b></span>
@@ -45,17 +55,17 @@ function renderRow(item) {
       <span>${item.recorded_at}</span>
     </div>
     <form class="label">
-      <select name="intent" required>
+      <select name="intent" required aria-label="True intent">
         <option value="">true intent…</option>
         ${INTENTS.map((i) => `<option>${i}</option>`).join("")}
       </select>
-      <select name="outcome" required>
+      <select name="outcome" required aria-label="Outcome">
         <option value="">outcome…</option>
         <option value="true">outcome OK</option>
         <option value="false">outcome bad</option>
       </select>
-      <input type="text" name="reason" placeholder="reason (required, audited)" required>
-      <button type="submit">Label</button>
+      <input type="text" name="reason" placeholder="reason (required, audited)" required aria-label="Reason for label">
+      <button type="submit" aria-label="Submit label">Label</button>
       <div class="msg" hidden></div>
     </form>`;
   el.querySelector("form").addEventListener("submit", async (e) => {
@@ -81,13 +91,14 @@ function renderRow(item) {
       msg.className = "msg err";
       msg.textContent = err.message;
       btn.disabled = false;
+      if (!navigator.onLine) showOfflineBanner(true);
     }
   });
   return el;
 }
 
 function maybeEmpty() {
-  $("empty").style.display = $("queue").children.length ? "none" : "block";
+  $("empty").hidden = $("queue").children.length > 0;
 }
 
 async function refreshStats() {
@@ -97,10 +108,12 @@ async function refreshStats() {
       `${s.pending} pending · ${s.labeled} labeled · ${s.label_conflicts} conflicts`;
   } catch (e) {
     $("stats").textContent = "stats unavailable";
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
 
 async function init() {
+  showSkeleton(true);
   try {
     const items = await api("pending", { tenant: tenantFromHost() });
     items.forEach((i) => $("queue").appendChild(renderRow(i)));
@@ -108,9 +121,14 @@ async function init() {
     $("queue").innerHTML =
       `<p class="msg err">Review queue unavailable — ${e.message}. ` +
       "Labeling requires an ACTIVE owner/dispatcher session.</p>";
+    if (!navigator.onLine) showOfflineBanner(true);
   }
+  showSkeleton(false);
   maybeEmpty();
   refreshStats();
 }
+
+window.addEventListener("online", () => showOfflineBanner(false));
+window.addEventListener("offline", () => showOfflineBanner(true));
 
 init();

@@ -15,6 +15,11 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
 let layer = null;
 
+function showOfflineBanner(show) {
+  const banner = document.getElementById("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
 async function refresh() {
   const meta = document.getElementById("meta");
   try {
@@ -43,10 +48,15 @@ async function refresh() {
         `${f.properties.stale ? "STALE — " : ""}fix ${f.properties.age_seconds}s ago<br>` +
         `${Math.round(f.properties.speed_kmh || 0)} km/h`),
     }).addTo(map);
+    showOfflineBanner(false);
   } catch (e) {
     meta.textContent = `map refresh failed — ${e.message}`;
+    showOfflineBanner(true);
   }
 }
+
+window.addEventListener("online", () => showOfflineBanner(false));
+window.addEventListener("offline", () => showOfflineBanner(true));
 
 refresh();
 setInterval(refresh, REFRESH_MS);

@@ -3,34 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f5d3a">
 <title>LiveryOS — Lost &amp; found matcher</title>
+<link rel="stylesheet" href="../shared/livery.css">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #faf9f7; color: #1c1c1a; }
-  header { padding: 12px 16px; background: #2f5d3a; color: #fff; }
-  main { max-width: 840px; margin: 16px auto; padding: 0 12px; }
-  .row { background: #fff; border: 1px solid #e3e0da; border-radius: 8px;
-         padding: 12px; margin-bottom: 8px; }
-  .row .case { font-weight: 600; }
-  .cand { margin: 8px 0 0 16px; padding: 8px; background: #f4f2ee;
-          border-radius: 6px; display: flex; gap: 12px; align-items: center; }
-  button { padding: 6px 10px; border-radius: 6px; border: 1px solid #2f5d3a;
-           background: #2f5d3a; color: #fff; cursor: pointer; }
-  .err { color: #a33; }
-  .note { font-size: 12px; color: #666; margin-top: 16px; }
-  input { padding: 8px; border: 1px solid #cfcbc3; border-radius: 6px; }
+  :root { --accent:#2f5d3a; }
+  .liv-main-wide { max-width: 840px; }
+  .case-row {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 12px; margin-bottom: 8px;
+  }
+  .case-row .case { font-weight: 600; }
+  .cand {
+    margin: 8px 0 0 16px; padding: 8px; background: #f4f2ee;
+    border-radius: 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
-<header><strong>Lost &amp; found — match review</strong></header>
-<main>
+<div id="offlineBanner" class="liv-offline" role="status" aria-live="polite">● offline — matches cannot be confirmed until reconnected</div>
+<header class="liv-header"><h1>Lost &amp; found — match review</h1></header>
+<main class="liv-main-wide">
   <p class="note">Suggestions are scored by token overlap with a same-ride
   boost — but only a HUMAN confirms a match. Confirming walks both cases
   through the legal status path (LOST→SEARCHING→MATCHED, FOUND→HELD→MATCHED).</p>
-  <p>
-    <input id="ride" placeholder="Ride id (e.g. RIDE-00042)" size="28">
-    <button onclick="load()">Load cases</button>
-  </p>
+  <div class="liv-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <input id="ride" placeholder="Ride id (e.g. RIDE-00042)" size="28" aria-label="Ride ID">
+    <button onclick="load()" aria-label="Load cases">Load cases</button>
+  </div>
+  <div id="skeleton" class="liv-skeleton liv-skeleton-card" hidden></div>
   <div id="list"></div>
+  <div class="liv-empty" id="empty" hidden>
+    <strong>No cases on this ride</strong>
+    Enter a ride ID above to search for lost &amp; found cases.
+  </div>
   <div id="err" class="err"></div>
 </main>
 <script src="lostfound.js"></script>

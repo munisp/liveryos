@@ -6,6 +6,16 @@
 const API = "/api/method/livery_core.api.payout_api";
 const $ = (id) => document.getElementById(id);
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 async function api(path, body) {
   const res = await fetch(`${API}.${path}`, {
     method: "POST",
@@ -23,7 +33,7 @@ function fmt(minor, ccy) {
 
 function row(b, action, target) {
   const el = document.createElement("div");
-  el.className = "row";
+  el.className = "payout-row";
   el.innerHTML = `
     <div class="meta">
       <div class="amount">${fmt(b.total_minor, b.currency)}</div>
@@ -32,6 +42,7 @@ function row(b, action, target) {
     </div>`;
   const btn = document.createElement("button");
   btn.textContent = action;
+  btn.setAttribute("aria-label", `${action} batch ${b.batch_id}`);
   btn.onclick = async () => {
     btn.disabled = true;
     $("err").textContent = "";
@@ -41,6 +52,7 @@ function row(b, action, target) {
     } catch (e) {
       $("err").textContent = e.message;   // server reason, verbatim
       btn.disabled = false;
+      if (!navigator.onLine) showOfflineBanner(true);
     }
   };
   el.appendChild(btn);
@@ -49,21 +61,28 @@ function row(b, action, target) {
 
 async function load() {
   const list = $("list");
-  list.textContent = "Loading…";
+  $("empty").hidden = true;
+  showSkeleton(true);
+  list.textContent = "";
   try {
     const drafts = await api("pending_batches", {});
     const approved = await api("pending_batches", { status: "APPROVED" });
-    list.textContent = "";
+    showSkeleton(false);
     if (!drafts.length && !approved.length) {
-      list.textContent = "No batches awaiting action.";
+      $("empty").hidden = false;
       return;
     }
     for (const b of drafts) list.appendChild(row(b, "Approve", "APPROVED"));
     for (const b of approved) list.appendChild(row(b, "Mark paid", "PAID"));
   } catch (e) {
+    showSkeleton(false);
     list.textContent = "";
     $("err").textContent = `Could not load queues — ${e.message}`;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
+
+window.addEventListener("online", () => showOfflineBanner(false));
+window.addEventListener("offline", () => showOfflineBanner(true));
 
 load();

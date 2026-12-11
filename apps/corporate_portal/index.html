@@ -3,50 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1d3a5f">
+  <meta name="theme-color" content="#8a6d3b">
   <link rel="manifest" href="manifest.webmanifest">
   <title>LiveryOS Corporate Portal</title>
+  <link rel="stylesheet" href="../shared/livery.css">
   <style>
-    body{font-family:system-ui;margin:0;background:#f4f1ea;color:#2b2b28}
-    header{background:#1d3a5f;color:#fff;padding:14px 18px}
-    main{max-width:720px;margin:24px auto;padding:0 16px}
-    form{display:grid;gap:10px;background:#fff;padding:18px;border-radius:12px;border:1px solid #d8d2c4}
-    input,select,button{padding:11px;border:1px solid #d8d2c4;border-radius:8px;font-size:15px}
-    button{background:#2f5d3a;color:#fff;border:0;font-weight:600}
-    .note{font-size:13px;color:#6b675f}
-    #decision{margin-top:14px;padding:12px;border-radius:8px;background:#fff;border:1px solid #d8d2c4}
-    .err{border-color:#b04030!important;color:#b04030}
+    :root { --accent:#8a6d3b; }
+    .liv-main-wide { max-width: 720px; }
+    .policy-box { background: #fdf8ee; border: 1px solid #e8d5c0; border-radius: var(--radius-sm); padding: 12px 14px; font-size: var(--fs-sm); margin-bottom: var(--space-md); }
+    .policy-box.err { background: #fdf0ed; border-color: #e0c0b8; color: var(--error); }
   </style>
 </head>
 <body>
-  <header><strong>LiveryOS Corporate</strong> — monthly-billed business travel</header>
-  <main>
-    <form id="book">
-      <select id="traveler" required></select>
-      <input id="pickup" placeholder="Pickup address" required>
-      <input id="dropoff" placeholder="Dropoff address" required>
-      <input id="when" type="datetime-local" required>
-      <select id="cls"></select>
-      <select id="center"></select>
-      <input id="po" placeholder="PO number">
-      <div class="note" id="ponote"></div>
-      <button type="submit">Check policy & book</button>
-    </form>
-    <div id="decision" hidden></div>
+  <div id="offlineBanner" class="liv-offline" role="status" aria-live="polite">● offline — booking and roster changes will queue until reconnected</div>
+  <header class="liv-header">
+    <h1>LiveryOS Corporate</h1>
+    <span class="liv-sub">monthly-billed business travel</span>
+  </header>
+  <main class="liv-main-wide">
+    <div id="skeleton" class="liv-skeleton liv-skeleton-card" hidden></div>
+
+    <div class="liv-card" id="bookCard">
+      <h2>Book a ride</h2>
+      <form id="book" style="display:grid;gap:10px">
+        <select id="traveler" required aria-label="Traveler"></select>
+        <input id="pickup" placeholder="Pickup address" required aria-label="Pickup address">
+        <input id="dropoff" placeholder="Dropoff address" required aria-label="Dropoff address">
+        <input id="when" type="datetime-local" required aria-label="Pickup time">
+        <select id="cls" aria-label="Service class"></select>
+        <select id="center" aria-label="Cost center"></select>
+        <input id="po" placeholder="PO number" aria-label="PO number">
+        <div class="note" id="ponote"></div>
+        <button type="submit" aria-label="Check policy and book">Check policy &amp; book</button>
+      </form>
+    </div>
+
+    <div id="decision" class="policy-box" hidden></div>
+
+    <div class="liv-empty" id="emptyBook" hidden>
+      <strong>Portal unavailable</strong>
+      Could not load your corporate account. Please check your connection and try again.
+    </div>
 
     <h2>Traveler roster</h2>
-    <form id="addtraveler">
-      <input id="tname" placeholder="Full name" required>
-      <input id="tcontact" placeholder="Phone or email" required>
-      <input id="tnotes" placeholder="Notes (optional)">
-      <button type="submit">Add traveler</button>
-    </form>
-    <div id="roster"></div>
+    <div class="liv-card" id="rosterCard">
+      <form id="addtraveler" style="display:grid;gap:10px">
+        <input id="tname" placeholder="Full name" required aria-label="Traveler full name">
+        <input id="tcontact" placeholder="Phone or email" required aria-label="Traveler contact">
+        <input id="tnotes" placeholder="Notes (optional)" aria-label="Traveler notes">
+        <button type="submit" aria-label="Add traveler">Add traveler</button>
+      </form>
+      <div id="roster"></div>
+      <div class="liv-empty" id="emptyRoster" hidden>
+        <strong>No travelers yet</strong>
+        Add the first traveler above. Changes sync when you're back online.
+      </div>
+    </div>
 
     <h2>Statements</h2>
-    <div class="note">Amounts per invoice, in the invoice currency —
-      never blended across currencies.</div>
+    <div class="note">Amounts per invoice, in the invoice currency — never blended across currencies.</div>
     <div id="invoices"></div>
+    <div class="liv-empty" id="emptyInvoices" hidden>
+      <strong>No invoices yet</strong>
+      Invoices appear here once rides are completed and billed to your account.
+    </div>
   </main>
   <script src="app.js"></script>
 </body>

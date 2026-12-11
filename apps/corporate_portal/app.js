@@ -15,6 +15,16 @@ const CLASSES = ["economy", "business", "executive", "sprinter"];
 
 let account = null;   // server-trimmed account view: travelers, centers, flags
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 async function api(path, body) {
   const res = await fetch(`${API}.${path}`, {
     method: "POST",
@@ -32,13 +42,19 @@ function fmt(minor, ccy) {
 
 async function init() {
   CLASSES.forEach((c) => $("cls").appendChild(new Option(c, c)));
+  showSkeleton(true);
   try {
     account = await api("account_view", { tenant: tenantFromHost() });
   } catch (e) {
+    showSkeleton(false);
+    $("emptyBook").hidden = false;
+    $("bookCard").hidden = true;
     $("decision").hidden = false;
+    $("decision").classList.add("err");
     $("decision").textContent = `Portal unavailable — ${e.message}`;
     return;
   }
+  showSkeleton(false);
   account.travelers.forEach((t) =>
     $("traveler").appendChild(new Option(t.name, t.traveler_id)));
   account.cost_centers.forEach((c) =>
@@ -83,6 +99,7 @@ $("book").addEventListener("submit", async (ev) => {
     // Policy rejections arrive as 4xx with the readable reason — show it as-is.
     box.classList.add("err");
     box.textContent = e.message;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 });
 
@@ -110,21 +127,24 @@ async function loadRoster() {
   const box = $("roster");
   try {
     const rows = await corpApi("roster", { customer: customerRef() });
-    box.innerHTML = rows.length
-      ? rows.map((t) => `<div class="note">${t.full_name} — ${t.contact}` +
+    box.innerHTML = "";
+    $("emptyRoster").hidden = rows.length > 0;
+    if (rows.length) {
+      box.innerHTML = rows.map((t) => `<div class="note">${t.full_name} — ${t.contact}` +
           `${t.notes ? ` (${t.notes})` : ""} ` +
           `<a href="#" data-key="${t.traveler_key}" class="rm">remove</a></div>`)
-          .join("")
-      : '<div class="note">No travelers yet.</div>';
-    box.querySelectorAll(".rm").forEach((a) => {
-      a.onclick = async (e) => {
-        e.preventDefault();
-        await corpApi("remove_traveler", { traveler_key: a.dataset.key });
-        loadRoster();
-      };
-    });
+          .join("");
+      box.querySelectorAll(".rm").forEach((a) => {
+        a.onclick = async (e) => {
+          e.preventDefault();
+          await corpApi("remove_traveler", { traveler_key: a.dataset.key });
+          loadRoster();
+        };
+      });
+    }
   } catch (e) {
     box.innerHTML = `<div class="note err">Roster failed — ${e.message}</div>`;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
 
@@ -132,13 +152,16 @@ async function loadInvoices() {
   const box = $("invoices");
   try {
     const rows = await corpApi("invoices", { customer: customerRef() });
-    box.innerHTML = rows.length
-      ? rows.map((i) => `<div class="note">${i.invoice_id} — ` +
+    box.innerHTML = "";
+    $("emptyInvoices").hidden = rows.length > 0;
+    if (rows.length) {
+      box.innerHTML = rows.map((i) => `<div class="note">${i.invoice_id} — ` +
           `${fmt(i.amount_minor, i.currency)} — ${i.status} ` +
-          `(${i.posting_date})</div>`).join("")
-      : '<div class="note">No invoices yet.</div>';
+          `(${i.posting_date})</div>`).join("");
+    }
   } catch (e) {
     box.innerHTML = `<div class="note err">Statements failed — ${e.message}</div>`;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
 
@@ -156,8 +179,12 @@ $("addtraveler").addEventListener("submit", async (e) => {
     loadRoster();
   } catch (err) {
     $("roster").innerHTML = `<div class="note err">${err.message}</div>`;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 });
+
+window.addEventListener("online", () => showOfflineBanner(false));
+window.addEventListener("offline", () => showOfflineBanner(true));
 
 init();
 loadRoster();

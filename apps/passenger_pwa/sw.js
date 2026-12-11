@@ -2,8 +2,8 @@
  * A booking viewed once is viewable forever (until storage pressure evicts),
  * which is the offline-tolerance the Nigeria market requires. */
 "use strict";
-const SHELL = "livery-passenger-shell-v1";
-const ASSETS = [".", "index.html", "app.js", "manifest.webmanifest"];
+const SHELL = "livery-passenger-shell-v2";
+const ASSETS = [".", "index.html", "app.js", "manifest.webmanifest", "../shared/livery.css"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS)));

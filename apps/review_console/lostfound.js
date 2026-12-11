@@ -7,6 +7,16 @@
 const API = "/api/method/livery_core.api.lost_found_api";
 const $ = (id) => document.getElementById(id);
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 async function api(path, body) {
   const res = await fetch(`${API}.${path}`, {
     method: "POST",
@@ -26,6 +36,7 @@ async function confirmMatch(a, b, btn) {
   } catch (e) {
     $("err").textContent = e.message;   // server reason, verbatim
     btn.disabled = false;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
 
@@ -33,18 +44,20 @@ async function load() {
   const ride = $("ride").value.trim();
   if (!ride) return;
   const list = $("list");
-  list.textContent = "Loading…";
+  $("empty").hidden = true;
+  showSkeleton(true);
+  list.textContent = "";
   $("err").textContent = "";
   try {
     const cases = await api("ride_cases", { ride });
-    list.textContent = "";
+    showSkeleton(false);
     if (!cases.length) {
-      list.textContent = "No cases on this ride.";
+      $("empty").hidden = false;
       return;
     }
     for (const c of cases) {
       const el = document.createElement("div");
-      el.className = "row";
+      el.className = "case-row";
       el.innerHTML = `
         <div class="case">${c.status} — ${c.description}</div>
         <div>${c.reporter} · <code>${c.case_id}</code>${
@@ -58,6 +71,7 @@ async function load() {
           ce.innerHTML = `<span>${s.description} · ride ${s.ride}</span>`;
           const btn = document.createElement("button");
           btn.textContent = "Confirm match";
+          btn.setAttribute("aria-label", `Confirm match with ${s.case_id}`);
           btn.onclick = () => confirmMatch(c.case_id, s.case_id, btn);
           ce.appendChild(btn);
           el.appendChild(ce);
@@ -66,7 +80,12 @@ async function load() {
       list.appendChild(el);
     }
   } catch (e) {
+    showSkeleton(false);
     list.textContent = "";
     $("err").textContent = `Could not load — ${e.message}`;
+    if (!navigator.onLine) showOfflineBanner(true);
   }
 }
+
+window.addEventListener("online", () => showOfflineBanner(false));
+window.addEventListener("offline", () => showOfflineBanner(true));

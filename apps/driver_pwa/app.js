@@ -39,6 +39,16 @@ function setQueue(q) {
   $("queue").textContent = q.length ? `${q.length} position(s) queued — will send when back online` : "";
 }
 
+function showOfflineBanner(show) {
+  const banner = $("offlineBanner");
+  if (banner) banner.classList.toggle("show", show);
+}
+
+function showSkeleton(show) {
+  const sk = $("skeleton");
+  if (sk) sk.hidden = !show;
+}
+
 async function post(path, body) {
   const r = await fetch(`${API}.${path}`, {
     method: "POST",
@@ -61,17 +71,20 @@ async function transition(target) {
     renderPanel();
   } catch (e) {
     $("err").textContent = "No connection — status change NOT sent. Try again when online.";
+    showOfflineBanner(true);
   }
 }
 
 function renderPanel() {
   $("panel").hidden = false;
+  $("emptyPanel").hidden = true;
   $("status").textContent = (state.status || "—").replace(/_/g, " ");
   const box = $("buttons");
   box.innerHTML = "";
   (TRANSITIONS[state.status] || []).forEach((t) => {
     const b = document.createElement("button");
     b.textContent = LABELS[t] || t;
+    b.setAttribute("aria-label", LABELS[t] || t);
     if (t === "CANCELLED" || t === "NO_SHOW" || t === "QUOTED") b.className = "warn";
     b.onclick = () => transition(t);
     box.appendChild(b);
@@ -83,13 +96,18 @@ function renderPanel() {
 
 async function loadRide() {
   $("err").textContent = "";
+  $("emptyPanel").hidden = true;
+  showSkeleton(true);
   try {
     const j = await post("ride_status", { ride_id: $("ride").value.trim() });
-    if (!j.ok) { $("err").textContent = j.error.message; return; }
+    if (!j.ok) { $("err").textContent = j.error.message; showSkeleton(false); return; }
     state.status = j.data.status;
     renderPanel();
+    showSkeleton(false);
   } catch (e) {
+    showSkeleton(false);
     $("err").textContent = "No connection — cannot load the ride right now.";
+    showOfflineBanner(true);
   }
 }
 
@@ -116,6 +134,7 @@ async function flushQueue() {
       q.shift(); setQueue(q);
     } catch (e) { break; }  // still offline — stop, keep queue
   }
+  if (!getQueue().length) showOfflineBanner(false);
 }
 
 function captureAndSend() {
@@ -137,7 +156,7 @@ $("toggleGps").addEventListener("click", () => {
     navigator.geolocation.clearWatch(state.watchId);
     clearInterval(state.timer);
     state.watchId = null;
-    $("gps").className = "off"; $("gps").textContent = "● GPS off";
+    $("gps").className = "liv-live off"; $("gps").textContent = "● GPS off";
     $("toggleGps").textContent = "Start position reporting";
     return;
   }
@@ -147,12 +166,13 @@ $("toggleGps").addEventListener("click", () => {
     (e) => { $("err").textContent = `GPS error: ${e.message}`; },
     { enableHighAccuracy: true, maximumAge: 5000 });
   state.timer = setInterval(captureAndSend, REPORT_MS);
-  $("gps").className = "on"; $("gps").textContent = `● GPS on (every ${REPORT_MS / 1000}s)`;
+  $("gps").className = "liv-live on"; $("gps").textContent = `● GPS on (every ${REPORT_MS / 1000}s)`;
   $("toggleGps").textContent = "Stop position reporting";
 });
 
 $("load").addEventListener("click", () => { loadRide(); $("extrasCard").hidden = false; });
-window.addEventListener("online", flushQueue);
+window.addEventListener("online", () => { showOfflineBanner(false); flushQueue(); });
+window.addEventListener("offline", () => { showOfflineBanner(true); });
 setQueue(getQueue());  // render any leftover queue from a previous session
 
 /* ---- extras capture (Phase AO-2) ----------------------------------------
@@ -244,6 +264,7 @@ $("addExtra").addEventListener("click", async () => {
       const q = getExtrasQueue();
       q.push(payload); setExtrasQueue(q);
       $("extrasLine").textContent = "Not sent — queued for when you're back online.";
+      showOfflineBanner(true);
     } else {
       $("err").textContent = e.message;   // server refusal renders as-is
     }
