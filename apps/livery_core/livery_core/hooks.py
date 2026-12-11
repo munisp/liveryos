@@ -39,6 +39,11 @@ scheduler_events = {
         "*/5 * * * *": [
             "livery_core.adapters.frappe_outbox.dispatch_pending",
         ],
+        # Phase AQ: weekly affiliate settlement statements — Monday 03:00,
+        # emitted as affiliate.statement_ready events on the outbox.
+        "0 3 * * MON": [
+            "livery_core.api.statement_api.weekly_statements",
+        ],
     },
     "hourly": [
         "livery_core.adapters.position_ingest.poll_traccar_fallback",  # fallback only; webhooks are primary

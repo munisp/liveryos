@@ -1,0 +1,43 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:settlement_key",
+  "creation": "2026-12-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "settlement_key", "booking_ref", "tenant", "partner_ref", "direction",
+    "gross_minor", "partner_minor", "operator_minor", "currency",
+    "split_pct", "settled_at"
+  ],
+  "fields": [
+    {"fieldname": "settlement_key", "fieldtype": "Data", "label": "Settlement Key", "reqd": 1, "unique": 1},
+    {"fieldname": "booking_ref", "fieldtype": "Data", "label": "Booking Ref", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "tenant", "fieldtype": "Data", "label": "Tenant", "reqd": 1},
+    {"fieldname": "partner_ref", "fieldtype": "Data", "label": "Partner Ref", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "direction", "fieldtype": "Select", "label": "Direction", "options": "farm_out\nfarm_in", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "gross_minor", "fieldtype": "Int", "label": "Gross (minor)", "reqd": 1},
+    {"fieldname": "partner_minor", "fieldtype": "Int", "label": "Partner Share (minor)", "read_only": 1},
+    {"fieldname": "operator_minor", "fieldtype": "Int", "label": "Operator Share (minor)", "read_only": 1},
+    {"fieldname": "currency", "fieldtype": "Data", "label": "Currency", "reqd": 1},
+    {"fieldname": "split_pct", "fieldtype": "Data", "label": "Split %", "read_only": 1},
+    {"fieldname": "settled_at", "fieldtype": "Datetime", "label": "Settled At", "reqd": 1}
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-12-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Dispatch",
+  "name": "Livery Farm Settlement",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {"create": 1, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+    {"create": 0, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "Accounts User", "share": 0, "write": 0}
+  ],
+  "quick_entry": 0,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

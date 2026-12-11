@@ -28,6 +28,7 @@ EVENT_TYPES = (
     "flight.status_changed",
     "concierge.request_triaged",
     "voice.response_gated",
+    "affiliate.statement_ready",
 )
 
 
