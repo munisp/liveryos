@@ -156,6 +156,30 @@ services:
     ports:
       - "8080:8080"
 
+  partner-api:
+    # The CE-facing partner edge (Phase AC/AE): POST /partner/v1/quotes +
+    # /partner/v1/bookings, Bearer auth verified against Keycloak's JWKS
+    # (fail closed — no route without federation). CE's partnerbridge
+    # client calls this; CE answers events at its own /webhooks/liveryos
+    # (shared secret LIVERYOS_WEBHOOK_SECRET must equal CE's
+    # CE_LIVERYOS_WEBHOOK_SECRET when the outbox drain is wired).
+    image: python:3.12-slim
+    depends_on:
+      keycloak:
+        condition: service_started
+    working_dir: /repo
+    volumes:
+      - ..:/repo:ro
+    command: ["python3", "scripts/serve_partner_api.py"]
+    environment:
+      PORT: "8090"
+      LIVERYOS_JWKS_URL: http://keycloak:8080/realms/liveryos/protocol/openid-connect/certs
+      LIVERYOS_ALLOWED_ISSUERS: http://keycloak:8080/realms/liveryos
+      LIVERYOS_TENANTS: ${LIVERYOS_TENANTS:-lisboa_prime:PT,lagos_vip:NG}
+      LIVERYOS_DEV_BASE_MINOR: ${LIVERYOS_DEV_BASE_MINOR:-2450}
+    ports:
+      - "8090:8090"
+
   livekit:
     image: livekit/livekit-server:v1.8
     # Apache-2.0. WebRTC/SIP substrate for masked passenger↔driver calls
