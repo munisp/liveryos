@@ -1,0 +1,47 @@
+{
+  "secret": "contract-test-webhook-secret",
+  "tenant": "lagos_vip",
+  "quote_request": {
+    "pickup": "MMIA, Ikeja",
+    "dropoff": "Eko Hotel, VI",
+    "pickup_at": "2026-12-12T09:30:00Z",
+    "passengers": 2,
+    "service_type": "transport",
+    "currency": "NGN",
+    "correlation_id": "sr_00000000-0000-4000-8000-000000000002"
+  },
+  "idempotency_key": "idem-00000000-0000-4000-8000-000000000002",
+  "quote_response": {
+    "quote_id": "q_5c4325305a065ef386b541b9",
+    "amount_minor": 1850000,
+    "currency": "NGN",
+    "expires_at": "2026-12-11T12:15:00Z",
+    "engine": "rate_engine"
+  },
+  "booking_request": {
+    "quote_id": "q_5c4325305a065ef386b541b9",
+    "correlation_id": "sr_00000000-0000-4000-8000-000000000002"
+  },
+  "booking_response": {
+    "booking_id": "bk_88637a5d6f4e5ac088f1a6ae",
+    "status": "created",
+    "tenant": "lagos_vip"
+  },
+  "events": [
+    {
+      "type": "booking.created",
+      "body": "{\"event_id\": \"evt_e49d97f5d9115458b782380a\", \"type\": \"booking.created\", \"tenant\": \"lagos_vip\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"booking_id\": \"bk_88637a5d6f4e5ac088f1a6ae\", \"quote_id\": \"q_5c4325305a065ef386b541b9\", \"amount_minor\": 1850000, \"currency\": \"NGN\"}}",
+      "signature": "sha256=53f44dbe65676df87ee568cce865710177948f6b222f0a61c8536723e0d5c072"
+    },
+    {
+      "type": "trip.assigned",
+      "body": "{\"event_id\": \"evt_d7bdf3796db951e5abf34083\", \"type\": \"trip.assigned\", \"tenant\": \"lagos_vip\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"booking_id\": \"bk_88637a5d6f4e5ac088f1a6ae\", \"driver_id\": \"drv_ng7\", \"vehicle_plate\": \"LAG-221-KJ\"}}",
+      "signature": "sha256=7905196d8d650196b966a9223825f111049f9aa4f63a90f4bcb8820c980fb137"
+    },
+    {
+      "type": "invoice.paid",
+      "body": "{\"event_id\": \"evt_acf77ef61de85545be02f4c9\", \"type\": \"invoice.paid\", \"tenant\": \"lagos_vip\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"invoice_id\": \"inv_ng1\", \"booking_id\": \"bk_88637a5d6f4e5ac088f1a6ae\", \"amount_minor\": 1850000, \"currency\": \"NGN\"}}",
+      "signature": "sha256=63956139ff0cb2ce550be9bbf1a6479f61bcf1db9a2bbca4cf292ff6c3bc4e1c"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "secret": "contract-test-webhook-secret",
+  "tenant": "lisboa_prime",
+  "quote_request": {
+    "pickup": "R. Augusta 120, Lisboa",
+    "dropoff": "Aeroporto Humberto Delgado",
+    "pickup_at": "2026-12-12T09:30:00Z",
+    "passengers": 2,
+    "service_type": "transport",
+    "currency": "EUR",
+    "correlation_id": "sr_00000000-0000-4000-8000-000000000001"
+  },
+  "idempotency_key": "idem-00000000-0000-4000-8000-000000000001",
+  "quote_response": {
+    "quote_id": "q_d22e85b11580590887d97a4f",
+    "amount_minor": 2450,
+    "currency": "EUR",
+    "expires_at": "2026-12-11T12:15:00Z",
+    "engine": "rate_engine"
+  },
+  "booking_request": {
+    "quote_id": "q_d22e85b11580590887d97a4f",
+    "correlation_id": "sr_00000000-0000-4000-8000-000000000001"
+  },
+  "booking_response": {
+    "booking_id": "bk_3577bc51598253cab85dda2c",
+    "status": "created",
+    "tenant": "lisboa_prime"
+  },
+  "events": [
+    {
+      "type": "booking.created",
+      "body": "{\"event_id\": \"evt_206db02f450255c88f565715\", \"type\": \"booking.created\", \"tenant\": \"lisboa_prime\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"booking_id\": \"bk_3577bc51598253cab85dda2c\", \"quote_id\": \"q_d22e85b11580590887d97a4f\", \"amount_minor\": 2450, \"currency\": \"EUR\"}}",
+      "signature": "sha256=887b2e037e32607c2552a27dcacaaedd602d97bc49f51c28f111a630df9a2cfa"
+    },
+    {
+      "type": "trip.assigned",
+      "body": "{\"event_id\": \"evt_d4d4ae37691d5f5fb810259f\", \"type\": \"trip.assigned\", \"tenant\": \"lisboa_prime\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"booking_id\": \"bk_3577bc51598253cab85dda2c\", \"driver_id\": \"drv_0042\", \"vehicle_plate\": \"12-AB-34\"}}",
+      "signature": "sha256=c3b93396d88362f4b8f4a1da4273966255ae643bbcbe1601b44d612b35d6d942"
+    },
+    {
+      "type": "invoice.paid",
+      "body": "{\"event_id\": \"evt_fd1ae587ec795df0a59f1924\", \"type\": \"invoice.paid\", \"tenant\": \"lisboa_prime\", \"occurred_at\": \"2026-12-11T12:00:00+00:00\", \"payload\": {\"invoice_id\": \"inv_0001\", \"booking_id\": \"bk_3577bc51598253cab85dda2c\", \"amount_minor\": 2450, \"currency\": \"EUR\"}}",
+      "signature": "sha256=e9804503bf93e120dbcba3c05d773a11ba1f0224aa913baabc129851f827192d"
+    }
+  ]
+}
