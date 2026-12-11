@@ -1,0 +1,10 @@
+LiveryOS é a aplicação de passageiro para a plataforma de chauffeur LiveryOS. Reserve viagens com preço fixo, acompanhe o seu motorista em tempo real e pague de forma segura — tudo com etiquetas ETA honestas que indicam se a estimativa é de dados em tempo real ou de médias históricas.
+
+Funcionalidades:
+- Orçamentos antecipados sem surpresas de tarifa dinâmica
+- Acompanhamento de viagem em tempo real com chamadas mascaradas e privacidade primeiro
+- Reservas com múltiplas paragens e suporte para códigos promocionais
+- Recibos com extras itemizados e gorjetas
+- Suporte de moeda local para Portugal (EUR) e Nigéria (NGN)
+
+Construído para fiabilidade: estados offline são etiquetados com timestamps, e falhas são mostradas honestamente — sem ecrãs de sucesso falsos.

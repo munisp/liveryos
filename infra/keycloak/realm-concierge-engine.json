@@ -1,0 +1,109 @@
+{
+  "realm": "concierge-engine",
+  "enabled": true,
+  "displayName": "Concierge Engine",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      { "name": "operator",
+        "description": "CE platform operator" },
+      { "name": "tenant_admin",
+        "description": "Tenant-level administrator" }
+    ]
+  },
+  "identityProviders": [
+    {
+      "alias": "liveryos",
+      "displayName": "LiveryOS Federation",
+      "providerId": "oidc",
+      "enabled": true,
+      "updateProfileFirstLoginMode": "on",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "concierge-engine",
+        "clientSecret": "${CE_CLIENT_SECRET:-changeme-ce-secret}",
+        "tokenUrl": "http://keycloak-liveryos:8080/realms/liveryos/protocol/openid-connect/token",
+        "authorizationUrl": "http://keycloak-liveryos:8080/realms/liveryos/protocol/openid-connect/auth",
+        "logoutUrl": "http://keycloak-liveryos:8080/realms/liveryos/protocol/openid-connect/logout",
+        "userInfoUrl": "http://keycloak-liveryos:8080/realms/liveryos/protocol/openid-connect/userinfo",
+        "issuer": "http://keycloak-liveryos:8080/realms/liveryos",
+        "jwksUrl": "http://keycloak-liveryos:8080/realms/liveryos/protocol/openid-connect/certs",
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "defaultScope": "openid profile email",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "org_id",
+      "identityProviderAlias": "liveryos",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "org_id",
+        "user.attribute": "org_id"
+      }
+    },
+    {
+      "name": "org_name",
+      "identityProviderAlias": "liveryos",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "claim": "org_name",
+        "user.attribute": "org_name"
+      }
+    },
+    {
+      "name": "role-mapper",
+      "identityProviderAlias": "liveryos",
+      "identityProviderMapper": "oidc-role-idp-mapper",
+      "config": {
+        "claim": "role",
+        "claim.value": "demand_partner",
+        "role": "operator"
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "liveryos-webhooks",
+      "name": "LiveryOS Webhook Service Account",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${LIVERYOS_WEBHOOK_SECRET:-changeme-webhook-secret}",
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "defaultRoles": ["tenant_admin"],
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "tenant_id",
+            "claim.value": "ce-default-tenant",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging"],
+  "bruteForceProtected": true,
+  "failureFactor": 5
+}

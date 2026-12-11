@@ -1,0 +1,1 @@
+Driver companion for the LiveryOS chauffeur platform — accept trips, navigate, and get paid.

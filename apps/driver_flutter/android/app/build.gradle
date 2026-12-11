@@ -13,11 +13,45 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    // Signing: real keys are CI secrets, never committed.
+    // The keystore.properties file is git-ignored; CI injects env vars instead.
+    def keystoreProps = new Properties()
+    def keystoreFile = rootProject.file("keystore.properties")
+    if (keystoreFile.exists()) {
+        keystoreProps.load(new FileInputStream(keystoreFile))
+    }
+    signingConfigs {
+        release {
+            // Prefer CI env vars; fall back to keystore.properties for local builds.
+            // If neither is present, debug signing is used (graceful fallback).
+            storeFile file(
+                System.getenv("LIVERYOS_KEYSTORE_PATH")
+                    ?: keystoreProps["storeFile"]
+                    ?: "debug.keystore"
+            )
+            storePassword(
+                System.getenv("LIVERYOS_STORE_PASSWORD")
+                    ?: keystoreProps["storePassword"]
+                    ?: "android"
+            )
+            keyAlias(
+                System.getenv("LIVERYOS_KEY_ALIAS")
+                    ?: keystoreProps["keyAlias"]
+                    ?: "androiddebugkey"
+            )
+            keyPassword(
+                System.getenv("LIVERYOS_KEY_PASSWORD")
+                    ?: keystoreProps["keyPassword"]
+                    ?: "android"
+            )
+        }
+    }
     buildTypes {
         release {
             // R8 shrinking; signing config comes from CI secrets, never committed
             shrinkResources true
             minifyEnabled true
+            signingConfig signingConfigs.release
         }
     }
     compileOptions {

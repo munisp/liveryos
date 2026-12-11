@@ -185,3 +185,87 @@ def test_corporate_statements_roster_and_passenger_map():
     pax = _read(ROOT / "apps" / "passenger_pwa" / "app.js")
     assert "ride_track" in pax and "NEVER fabricates a path" in pax
     assert "loadTrack(ref)" in pax               # wired into render
+
+
+# --- Phase AW: store-upload prep ---------------------------------------------
+
+def test_keystore_properties_template_exists_for_both_apps():
+    for app in (DRIVER, PASSENGER):
+        template = app / "android" / "keystore.properties.template"
+        assert template.exists(), f"{app.name} missing keystore.properties.template"
+        text = _read(template)
+        assert "storeFile=" in text
+        assert "storePassword=" in text
+        assert "keyAlias=" in text
+        assert "keyPassword=" in text
+        assert "NEVER committed" in text or "never committed" in text
+
+
+def test_build_gradle_has_signing_config_with_env_fallback():
+    for app in (DRIVER, PASSENGER):
+        gradle = _read(app / "android" / "app" / "build.gradle")
+        assert "signingConfigs" in gradle
+        assert "LIVERYOS_KEYSTORE_PATH" in gradle
+        assert "LIVERYOS_STORE_PASSWORD" in gradle
+        assert "LIVERYOS_KEY_ALIAS" in gradle
+        assert "LIVERYOS_KEY_PASSWORD" in gradle
+        assert "keystore.properties" in gradle
+        # graceful debug fallback
+        assert "debug.keystore" in gradle or "androiddebugkey" in gradle
+        # release buildType wired to signing config
+        assert "signingConfig signingConfigs.release" in gradle
+
+
+def test_gitignore_blocks_keystore_and_properties():
+    for app in (DRIVER, PASSENGER):
+        gi = _read(app / ".gitignore")
+        assert "keystore.properties" in gi
+        assert "*.keystore" in gi or "*.jks" in gi
+        assert "fastlane/report.xml" in gi or "fastlane" in gi
+
+
+def test_fastlane_android_fastfile_has_build_beta_deploy_lanes():
+    for app in (DRIVER, PASSENGER):
+        fastfile = app / "android" / "fastlane" / "Fastfile"
+        assert fastfile.exists(), f"{app.name} missing android/fastlane/Fastfile"
+        text = _read(fastfile)
+        assert "lane :build" in text
+        assert "lane :beta" in text
+        assert "lane :deploy" in text
+        assert "upload_to_play_store" in text
+
+
+def test_fastlane_metadata_has_en_us_and_pt_pt():
+    for app in (DRIVER, PASSENGER):
+        for locale in ("en-US", "pt-PT"):
+            meta_dir = app / "android" / "fastlane" / "metadata" / "android" / locale
+            assert meta_dir.exists(), f"{app.name} missing metadata/{locale}"
+            assert (meta_dir / "title.txt").exists()
+            assert (meta_dir / "short_description.txt").exists()
+            assert (meta_dir / "full_description.txt").exists()
+            title = _read(meta_dir / "title.txt")
+            assert title.strip()
+            short = _read(meta_dir / "short_description.txt")
+            assert short.strip()
+            full = _read(meta_dir / "full_description.txt")
+            assert full.strip()
+
+
+def test_ios_export_options_plist_exists():
+    for app in (DRIVER, PASSENGER):
+        plist = app / "ios" / "ExportOptions.plist"
+        assert plist.exists(), f"{app.name} missing ios/ExportOptions.plist"
+        text = _read(plist)
+        assert "app-store" in text
+        assert "provisioningProfiles" in text
+
+
+def test_fastlane_ios_fastfile_has_beta_and_release_lanes():
+    for app in (DRIVER, PASSENGER):
+        fastfile = app / "ios" / "fastlane" / "Fastfile"
+        assert fastfile.exists(), f"{app.name} missing ios/fastlane/Fastfile"
+        text = _read(fastfile)
+        assert "lane :beta" in text
+        assert "lane :release" in text
+        assert "upload_to_testflight" in text
+        assert "upload_to_app_store" in text

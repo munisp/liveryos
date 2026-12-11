@@ -1,0 +1,60 @@
+version: "3.8"
+
+# Keycloak federation pair — isolated network, two realms, no external DB.
+# Both Keycloak instances use the built-in dev-file store (H2) because this
+# compose is ONLY for smoke-testing the federation wiring; it must never be
+# used for production data.  The pair boots in ~10 s on a warm cache.
+#
+#   concierge-engine realm  --(IdP alias: liveryos)-->  liveryos realm
+#
+# The CE realm imports realm-concierge-engine.json; the LiveryOS realm
+# imports realm-liveryos.json.  Each container exposes its own port so
+# curl-based smoke tests can resolve .well-known independently.
+
+services:
+  keycloak-liveryos:
+    image: quay.io/keycloak/keycloak:25.0
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./keycloak/realm-liveryos.json:/opt/keycloak/data/import/realm-liveryos.json:ro
+    environment:
+      KEYCLOAK_ADMIN: ${KC_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-changeme}
+      # CE client secret referenced by realm-liveryos.json
+      CE_CLIENT_SECRET: ${CE_CLIENT_SECRET:-changeme-ce-secret}
+    ports:
+      - "18080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080; echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3; cat <&3 | grep -q '200 OK'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - keycloak-pair
+
+  keycloak-ce:
+    image: quay.io/keycloak/keycloak:25.0
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./keycloak/realm-concierge-engine.json:/opt/keycloak/data/import/realm-concierge-engine.json:ro
+    environment:
+      KEYCLOAK_ADMIN: ${KC_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-changeme}
+      CE_CLIENT_SECRET: ${CE_CLIENT_SECRET:-changeme-ce-secret}
+      LIVERYOS_WEBHOOK_SECRET: ${LIVERYOS_WEBHOOK_SECRET:-changeme-webhook-secret}
+    ports:
+      - "18081:8080"
+    depends_on:
+      keycloak-liveryos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080; echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3; cat <&3 | grep -q '200 OK'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - keycloak-pair
+
+networks:
+  keycloak-pair:
+    driver: bridge

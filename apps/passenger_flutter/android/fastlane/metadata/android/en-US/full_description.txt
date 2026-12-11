@@ -1,0 +1,10 @@
+LiveryOS is the passenger app for the LiveryOS chauffeur platform. Book rides with upfront pricing, track your driver in real time, and pay securely — all with honest ETA labels that tell you whether the estimate is from live data or historical averages.
+
+Features:
+- Upfront quotes with no surge surprises
+- Real-time trip tracking with privacy-first masked calling
+- Multi-stop bookings and promo-code support
+- Receipts with itemized extras and tips
+- Local currency support for Portugal (EUR) and Nigeria (NGN)
+
+Built for reliability: offline states are labeled with timestamps, and failures are shown honestly — no fake success screens.

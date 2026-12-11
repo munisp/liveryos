@@ -1,0 +1,3 @@
+LiveryOS Motorista é a aplicação do lado da frota para a plataforma de chauffeur LiveryOS. Permite aos motoristas aprovados receber atribuições de viagem, reportar posição em tempo real, capturar extras (portagens, tempo de espera) e acompanhar pagamentos — tudo com etiquetas offline honestas e chamadas mascaradas com privacidade primeiro.
+
+Construído para dois mercados (Portugal e Nigéria) com moeda local, suporte de idioma local e calibração de ETA baseada em dados reais.

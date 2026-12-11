@@ -1,0 +1,3 @@
+LiveryOS Driver is the fleet-side companion app for the LiveryOS chauffeur platform. It lets approved drivers receive trip assignments, report position in real time, capture extras (tolls, waiting time), and track payouts — all with honest offline labels and privacy-first masked calling.
+
+Built for two markets (Portugal and Nigeria) with local currency, local language support, and ground-truth ETA calibration.

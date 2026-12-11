@@ -1,0 +1,31 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload to TestFlight (beta)"
+  lane :beta do
+    build_ios_app(
+      scheme: "Runner",
+      export_method: "app-store",
+      export_options: "ExportOptions.plist"
+    )
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Submit to App Store review (manual release)"
+  lane :release do
+    build_ios_app(
+      scheme: "Runner",
+      export_method: "app-store",
+      export_options: "ExportOptions.plist"
+    )
+    upload_to_app_store(
+      force: true,
+      skip_metadata: false,
+      skip_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false
+    )
+  end
+end

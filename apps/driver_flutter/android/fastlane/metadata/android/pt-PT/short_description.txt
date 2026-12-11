@@ -1,0 +1,1 @@
+Aplicação para motoristas da plataforma LiveryOS — aceite viagens, navegue e receba o pagamento.
