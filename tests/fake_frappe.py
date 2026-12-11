@@ -36,6 +36,12 @@ class _DB:
         doc = self._f._store.get((doctype, name))
         return getattr(doc, fieldname, None) if doc else None
 
+    def set_value(self, doctype, name, fieldname, value):
+        doc = self._f._store.get((doctype, name))
+        if doc:
+            setattr(doc, fieldname, value)
+            self._f._store[(doctype, name)] = copy.deepcopy(doc)
+
 
 class FakeDoc:
     def __init__(self, fake, data, is_new=True):
