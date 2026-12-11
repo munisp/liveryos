@@ -1,0 +1,9 @@
+{
+  "name": "LiveryOS Pricing",
+  "short_name": "Pricing",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#8a6d3b",
+  "icons": []
+}

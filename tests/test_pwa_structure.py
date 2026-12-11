@@ -13,6 +13,7 @@ PWAS = {
     "corporate_portal": ROOT / "apps" / "corporate_portal",
     "review_console": ROOT / "apps" / "review_console",
     "booking_widget": ROOT / "apps" / "booking_widget",
+    "pricing_page": ROOT / "apps" / "pricing_page",
 }
 REVIEW_PAGES = {
     "opsmap": ROOT / "apps" / "review_console" / "opsmap.html",
@@ -166,6 +167,7 @@ def test_no_blue_purple_gradients_in_any_pwa():
     ("driver_pwa", PWAS["driver_pwa"]),
     ("corporate_portal", PWAS["corporate_portal"]),
     ("review_console", PWAS["review_console"]),
+    ("pricing_page", PWAS["pricing_page"]),
 ])
 def test_manifest_valid_json(name, path):
     manifest = path / "manifest.webmanifest"

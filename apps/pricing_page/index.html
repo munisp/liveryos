@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8a6d3b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>LiveryOS — Pricing</title>
+  <link rel="stylesheet" href="../shared/livery.css">
+  <style>
+    :root { --accent:#8a6d3b; }
+    .liv-main-wide { max-width: 720px; }
+    .market-toggle {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: var(--space-lg);
+    }
+    .market-toggle button {
+      flex: 1;
+      border-radius: 0;
+      background: var(--card);
+      color: var(--ink);
+      border: 0;
+      border-right: 1px solid var(--line);
+      padding: 10px 14px;
+      font-size: var(--fs-sm);
+      cursor: pointer;
+    }
+    .market-toggle button:last-child { border-right: 0; }
+    .market-toggle button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+    @media (min-width: 640px) {
+      .pricing-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .plan-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+    }
+    .plan-card.featured {
+      border-color: var(--accent);
+      border-width: 2px;
+    }
+    .plan-name {
+      font-size: var(--fs-md);
+      font-weight: 600;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .plan-price {
+      font-size: var(--fs-xl);
+      font-weight: 600;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--ink);
+    }
+    .plan-price .period {
+      font-size: var(--fs-sm);
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .plan-note {
+      font-size: var(--fs-sm);
+      color: var(--muted);
+      margin-bottom: var(--space-md);
+    }
+    .plan-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 var(--space-md) 0;
+      flex: 1;
+    }
+    .plan-features li {
+      padding: 4px 0;
+      font-size: var(--fs-sm);
+      border-bottom: 1px dashed var(--line);
+    }
+    .plan-features li:last-child { border-bottom: 0; }
+    .plan-features li::before {
+      content: "\2713";
+      color: var(--success);
+      margin-right: 6px;
+    }
+    .cta-block {
+      background: #fdf8ee;
+      border: 1px solid #e8d5c0;
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      margin-top: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+    .cta-block h2 {
+      margin: 0 0 var(--space-sm) 0;
+      font-size: var(--fs-md);
+    }
+    .cta-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: var(--space-sm);
+    }
+    .cta-actions button, .cta-actions a.liv-btn {
+      text-decoration: none;
+    }
+    .market-section { display: none; }
+    .market-section.active { display: block; }
+    .honest-note {
+      font-size: var(--fs-xs);
+      color: var(--muted);
+      margin-top: var(--space-sm);
+    }
+  </style>
+</head>
+<body>
+  <div id="offlineBanner" class="liv-offline" role="status" aria-live="polite">● offline — pricing shown is the last known list; contact sales to confirm current rates</div>
+  <header class="liv-header">
+    <h1>LiveryOS Pricing</h1>
+    <span class="liv-sub">honest, dual-market, no hidden fees</span>
+  </header>
+  <main class="liv-main-wide">
+    <div id="skeleton" class="liv-skeleton liv-skeleton-card" hidden></div>
+
+    <div class="liv-card">
+      <h2>Select your market</h2>
+      <div class="market-toggle" role="group" aria-label="Market selector">
+        <button id="btnPT" class="active" aria-label="Portugal Euro pricing" aria-pressed="true">Portugal (EUR)</button>
+        <button id="btnNG" aria-label="Nigeria Naira pricing" aria-pressed="false">Nigeria (NGN)</button>
+      </div>
+      <p class="note">Prices are shown in the local currency for each market. We never blend or convert between EUR and NGN.</p>
+    </div>
+
+    <!-- PT Market -->
+    <div id="marketPT" class="market-section active">
+      <div class="pricing-grid">
+        <div class="plan-card">
+          <h3 class="plan-name">Commission</h3>
+          <div class="plan-price">8% <span class="period">of quoted fare</span></div>
+          <div class="plan-note">Pilot founding-tenant rate. Normal: 12%.</div>
+          <ul class="plan-features">
+            <li>Passenger app</li>
+            <li>Driver app</li>
+            <li>Dispatch board</li>
+            <li>WhatsApp &amp; SMS notifications</li>
+            <li>Booking widget</li>
+            <li>Per-booking billing</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for commission plan">Contact sales</button>
+        </div>
+        <div class="plan-card featured">
+          <h3 class="plan-name">SaaS Monthly</h3>
+          <div class="plan-price" id="ptSaasPrice">EUR 299.00 <span class="period">/ month</span></div>
+          <div class="plan-note">Pilot founding-tenant rate. Normal: EUR 499.00 / month. Unlimited bookings.</div>
+          <ul class="plan-features">
+            <li>Everything in Commission</li>
+            <li>Corporate portal</li>
+            <li>Weekly affiliate statements</li>
+            <li>Unlimited bookings</li>
+            <li>Email support</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for SaaS monthly plan">Contact sales</button>
+        </div>
+        <div class="plan-card">
+          <h3 class="plan-name">Enterprise</h3>
+          <div class="plan-price">Custom <span class="period">from EUR 1,124.25 / month</span></div>
+          <div class="plan-note">Pilot: 25% off first 12 months. White-label, SLA, dedicated support.</div>
+          <ul class="plan-features">
+            <li>Everything in SaaS</li>
+            <li>White-label passenger app</li>
+            <li>Dedicated account manager</li>
+            <li>Custom integrations</li>
+            <li>SLA with response times</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for enterprise plan">Contact sales</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NG Market -->
+    <div id="marketNG" class="market-section">
+      <div class="pricing-grid">
+        <div class="plan-card">
+          <h3 class="plan-name">Commission</h3>
+          <div class="plan-price">8% <span class="period">of quoted fare</span></div>
+          <div class="plan-note">Pilot founding-tenant rate. Normal: 12%.</div>
+          <ul class="plan-features">
+            <li>Passenger app</li>
+            <li>Driver app</li>
+            <li>Dispatch board</li>
+            <li>WhatsApp notifications</li>
+            <li>Booking widget</li>
+            <li>Per-booking billing</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for commission plan Nigeria">Contact sales</button>
+        </div>
+        <div class="plan-card featured">
+          <h3 class="plan-name">SaaS Monthly</h3>
+          <div class="plan-price" id="ngSaasPrice">NGN 150,000.00 <span class="period">/ month</span></div>
+          <div class="plan-note">Pilot founding-tenant rate. Normal: NGN 250,000.00 / month. Unlimited bookings.</div>
+          <ul class="plan-features">
+            <li>Everything in Commission</li>
+            <li>Corporate portal</li>
+            <li>Weekly affiliate statements</li>
+            <li>Unlimited bookings</li>
+            <li>Email support</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for SaaS monthly plan Nigeria">Contact sales</button>
+        </div>
+        <div class="plan-card">
+          <h3 class="plan-name">Enterprise</h3>
+          <div class="plan-price">Custom <span class="period">from NGN 562,500.00 / month</span></div>
+          <div class="plan-note">Pilot: 25% off first 12 months. White-label, SLA, dedicated support.</div>
+          <ul class="plan-features">
+            <li>Everything in SaaS</li>
+            <li>White-label passenger app</li>
+            <li>Dedicated account manager</li>
+            <li>Custom integrations</li>
+            <li>SLA with response times</li>
+          </ul>
+          <button class="liv-btn" aria-label="Contact sales for enterprise plan Nigeria">Contact sales</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Founding-tenant offer -->
+    <div class="cta-block">
+      <h2>Founding-tenant pilot offer</h2>
+      <p>Be one of the first GA tenants to move to LiveryOS. Pilot tenants get:</p>
+      <ul class="plan-features">
+        <li>Reduced commission (8% vs 12%) or reduced SaaS fee</li>
+        <li>Free migration-from-GA service (data export, import, rate-card re-keying)</li>
+        <li>Free staff training (2 sessions)</li>
+        <li>Free hypercare (D+1 to D+7)</li>
+        <li>Prices locked for 12 months</li>
+      </ul>
+      <div class="cta-actions">
+        <button class="liv-btn" aria-label="Contact sales about founding tenant pilot">Contact sales</button>
+        <a class="liv-btn ghost" href="../../scripts/demo_day.py" aria-label="Book the demo_day walkthrough">Book the demo_day walkthrough</a>
+      </div>
+      <p class="honest-note">PSP fees (Stripe ~1.5% + EUR 0.25; Paystack ~1.5% + NGN 100) are charged by the provider directly and are not marked up by LiveryOS. Commission is calculated on the quoted fare only; driver extras are settled separately.</p>
+    </div>
+
+    <!-- Migration service line item -->
+    <div class="liv-card">
+      <h2>Migration from GroundAlliance</h2>
+      <p class="note">One-time service for GA tenants moving to LiveryOS.</p>
+      <div class="liv-row"><span>Historical data export + import</span><span id="ptMigration">EUR 0.00</span></div>
+      <div class="liv-row"><span>Rate-card re-keying + parity replay</span><span id="ptRate">EUR 0.00</span></div>
+      <div class="liv-row"><span>Staff training (2 sessions)</span><span id="ptTrain">EUR 0.00</span></div>
+      <div class="liv-row"><span>Hypercare (D+1 to D+7)</span><span id="ptCare">EUR 0.00</span></div>
+      <div class="liv-row" style="border-bottom:0;font-weight:600;"><span>Total migration package</span><span id="ptTotal">EUR 0.00</span></div>
+      <p class="honest-note">Free for founding-tenant pilot participants. Normal price: EUR 4,000.00 / NGN 2,000,000.00.</p>
+    </div>
+
+    <div class="liv-empty" id="emptyState" hidden>
+      <strong>Pricing unavailable</strong>
+      Could not load current pricing. Please check your connection and try again.
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
