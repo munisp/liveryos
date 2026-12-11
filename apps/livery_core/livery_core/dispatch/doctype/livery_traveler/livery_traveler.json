@@ -1,0 +1,33 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:traveler_key",
+  "creation": "2026-12-12 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": ["traveler_key", "tenant", "customer", "full_name", "contact", "notes"],
+  "fields": [
+    {"fieldname": "traveler_key", "fieldtype": "Data", "label": "Traveler Key", "reqd": 1, "unique": 1},
+    {"fieldname": "tenant", "fieldtype": "Data", "label": "Tenant", "reqd": 1},
+    {"fieldname": "customer", "fieldtype": "Data", "label": "Corporate Customer", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "full_name", "fieldtype": "Data", "label": "Full Name", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "contact", "fieldtype": "Data", "label": "Contact", "reqd": 1},
+    {"fieldname": "notes", "fieldtype": "Small Text", "label": "Notes"}
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-12-12 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Dispatch",
+  "name": "Livery Traveler",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
+  ],
+  "quick_entry": 1,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

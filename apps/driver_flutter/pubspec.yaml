@@ -13,6 +13,8 @@ dependencies:
   geolocator: ^12.0.0      # position stream
   dio: ^5.7.0              # bench REST (retry + offline queue hooks)
   shared_preferences: ^2.3.0  # offline transition queue
+  url_launcher: ^6.3.0     # navigation hand-off (geo: intent)
+  file_picker: ^8.1.0      # licence/medical document upload
   livekit_client: ^2.2.0   # masked passenger calls (LiveKit)
   centrifuge: ^0.15.0      # realtime dispatch updates
 

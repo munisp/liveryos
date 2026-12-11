@@ -29,34 +29,183 @@
     "livery_correlation_id",
     "livery_invoice_id",
     "livery_extras",
-    "incident_flag"
+    "incident_flag",
+    "passenger_contact",
+    "livery_stops",
+    "livery_rating",
+    "livery_tip_minor"
   ],
   "fields": [
-    {"fieldname": "sales_order", "fieldtype": "Link", "label": "Sales Order", "options": "Sales Order", "reqd": 1},
-    {"fieldname": "status", "fieldtype": "Select", "label": "Dispatch Status", "options": "QUOTED\nASSIGNED\nEN_ROUTE\nAT_PICKUP\nIN_PROGRESS\nCOMPLETED\nINVOICED\nCANCELLED\nNO_SHOW", "default": "QUOTED", "reqd": 1},
-    {"fieldname": "service_class", "fieldtype": "Data", "label": "Service Class", "reqd": 1},
-    {"fieldname": "pickup_at", "fieldtype": "Datetime", "label": "Pickup At", "reqd": 1},
-    {"fieldname": "pickup_address", "fieldtype": "Small Text", "label": "Pickup Address"},
-    {"fieldname": "pickup_lat", "fieldtype": "Float", "label": "Pickup Lat"},
-    {"fieldname": "pickup_lng", "fieldtype": "Float", "label": "Pickup Lng"},
-    {"fieldname": "dropoff_address", "fieldtype": "Small Text", "label": "Dropoff Address"},
-    {"fieldname": "dropoff_lat", "fieldtype": "Float", "label": "Dropoff Lat"},
-    {"fieldname": "dropoff_lng", "fieldtype": "Float", "label": "Dropoff Lng"},
-    {"fieldname": "driver", "fieldtype": "Link", "label": "Driver", "options": "Driver"},
-    {"fieldname": "vehicle", "fieldtype": "Link", "label": "Vehicle", "options": "Vehicle"},
-    {"fieldname": "quoted_minor", "fieldtype": "Int", "label": "Quoted (minor units)"},
-    {"fieldname": "final_minor", "fieldtype": "Int", "label": "Final (minor units)"},
-    {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1},
-    {"fieldname": "rate_trace", "fieldtype": "JSON", "label": "Rate Engine Trace", "read_only": 1},
-    {"fieldname": "affiliate_partner", "fieldtype": "Link", "label": "Affiliate Partner", "options": "Supplier"},
-    {"fieldname": "direction", "fieldtype": "Select", "label": "Farm Direction", "options": "\nfarm_in\nfarm_out"},
-    {"fieldname": "livery_booking_id", "fieldtype": "Data", "label": "Partner Booking ID", "unique": 1, "read_only": 1},
-    {"fieldname": "livery_quote_id", "fieldtype": "Data", "label": "Partner Quote ID", "read_only": 1},
-    {"fieldname": "livery_tenant", "fieldtype": "Data", "label": "Partner Tenant", "read_only": 1},
-    {"fieldname": "livery_correlation_id", "fieldtype": "Data", "label": "Correlation ID", "read_only": 1},
-    {"fieldname": "livery_invoice_id", "fieldtype": "Data", "label": "Partner Invoice ID", "read_only": 1},
-    {"fieldname": "livery_extras", "fieldtype": "JSON", "label": "Captured Extras", "read_only": 1, "description": "Driver-reported tolls/parking/waiting (Phase AO-2) — validated server-side, waiting is computed never typed."},
-    {"fieldname": "incident_flag", "fieldtype": "Check", "label": "Incident Flag", "default": "0"}
+    {
+      "fieldname": "sales_order",
+      "fieldtype": "Link",
+      "label": "Sales Order",
+      "options": "Sales Order",
+      "reqd": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Dispatch Status",
+      "options": "QUOTED\nASSIGNED\nEN_ROUTE\nAT_PICKUP\nIN_PROGRESS\nCOMPLETED\nINVOICED\nCANCELLED\nNO_SHOW",
+      "default": "QUOTED",
+      "reqd": 1
+    },
+    {
+      "fieldname": "service_class",
+      "fieldtype": "Data",
+      "label": "Service Class",
+      "reqd": 1
+    },
+    {
+      "fieldname": "pickup_at",
+      "fieldtype": "Datetime",
+      "label": "Pickup At",
+      "reqd": 1
+    },
+    {
+      "fieldname": "pickup_address",
+      "fieldtype": "Small Text",
+      "label": "Pickup Address"
+    },
+    {
+      "fieldname": "pickup_lat",
+      "fieldtype": "Float",
+      "label": "Pickup Lat"
+    },
+    {
+      "fieldname": "pickup_lng",
+      "fieldtype": "Float",
+      "label": "Pickup Lng"
+    },
+    {
+      "fieldname": "dropoff_address",
+      "fieldtype": "Small Text",
+      "label": "Dropoff Address"
+    },
+    {
+      "fieldname": "dropoff_lat",
+      "fieldtype": "Float",
+      "label": "Dropoff Lat"
+    },
+    {
+      "fieldname": "dropoff_lng",
+      "fieldtype": "Float",
+      "label": "Dropoff Lng"
+    },
+    {
+      "fieldname": "driver",
+      "fieldtype": "Link",
+      "label": "Driver",
+      "options": "Driver"
+    },
+    {
+      "fieldname": "vehicle",
+      "fieldtype": "Link",
+      "label": "Vehicle",
+      "options": "Vehicle"
+    },
+    {
+      "fieldname": "quoted_minor",
+      "fieldtype": "Int",
+      "label": "Quoted (minor units)"
+    },
+    {
+      "fieldname": "final_minor",
+      "fieldtype": "Int",
+      "label": "Final (minor units)"
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Link",
+      "label": "Currency",
+      "options": "Currency",
+      "reqd": 1
+    },
+    {
+      "fieldname": "rate_trace",
+      "fieldtype": "JSON",
+      "label": "Rate Engine Trace",
+      "read_only": 1
+    },
+    {
+      "fieldname": "affiliate_partner",
+      "fieldtype": "Link",
+      "label": "Affiliate Partner",
+      "options": "Supplier"
+    },
+    {
+      "fieldname": "direction",
+      "fieldtype": "Select",
+      "label": "Farm Direction",
+      "options": "\nfarm_in\nfarm_out"
+    },
+    {
+      "fieldname": "livery_booking_id",
+      "fieldtype": "Data",
+      "label": "Partner Booking ID",
+      "unique": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_quote_id",
+      "fieldtype": "Data",
+      "label": "Partner Quote ID",
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_tenant",
+      "fieldtype": "Data",
+      "label": "Partner Tenant",
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_correlation_id",
+      "fieldtype": "Data",
+      "label": "Correlation ID",
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_invoice_id",
+      "fieldtype": "Data",
+      "label": "Partner Invoice ID",
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_extras",
+      "fieldtype": "JSON",
+      "label": "Captured Extras",
+      "read_only": 1,
+      "description": "Driver-reported tolls/parking/waiting (Phase AO-2) — validated server-side, waiting is computed never typed."
+    },
+    {
+      "fieldname": "incident_flag",
+      "fieldtype": "Check",
+      "label": "Incident Flag",
+      "default": "0"
+    },
+    {
+      "fieldname": "passenger_contact",
+      "fieldtype": "Data",
+      "label": "Passenger Contact"
+    },
+    {
+      "fieldname": "livery_stops",
+      "fieldtype": "JSON",
+      "label": "Intermediate Stops"
+    },
+    {
+      "fieldname": "livery_rating",
+      "fieldtype": "Int",
+      "label": "Passenger Rating (1-5)",
+      "read_only": 1
+    },
+    {
+      "fieldname": "livery_tip_minor",
+      "fieldtype": "Int",
+      "label": "Tip (minor)",
+      "read_only": 1
+    }
   ],
   "index_web_pages_for_search": 0,
   "links": [],
@@ -66,8 +215,30 @@
   "name": "Livery Ride",
   "owner": "Administrator",
   "permissions": [
-    {"create": 1, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
-    {"create": 0, "delete": 0, "email": 0, "export": 0, "print": 1, "read": 1, "report": 0, "role": "All", "share": 0, "write": 0}
+    {
+      "create": 1,
+      "delete": 0,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    },
+    {
+      "create": 0,
+      "delete": 0,
+      "email": 0,
+      "export": 0,
+      "print": 1,
+      "read": 1,
+      "report": 0,
+      "role": "All",
+      "share": 0,
+      "write": 0
+    }
   ],
   "sort_field": "pickup_at",
   "sort_order": "DESC",

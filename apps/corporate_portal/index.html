@@ -33,6 +33,20 @@
       <button type="submit">Check policy & book</button>
     </form>
     <div id="decision" hidden></div>
+
+    <h2>Traveler roster</h2>
+    <form id="addtraveler">
+      <input id="tname" placeholder="Full name" required>
+      <input id="tcontact" placeholder="Phone or email" required>
+      <input id="tnotes" placeholder="Notes (optional)">
+      <button type="submit">Add traveler</button>
+    </form>
+    <div id="roster"></div>
+
+    <h2>Statements</h2>
+    <div class="note">Amounts per invoice, in the invoice currency —
+      never blended across currencies.</div>
+    <div id="invoices"></div>
   </main>
   <script src="app.js"></script>
 </body>

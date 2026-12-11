@@ -85,6 +85,39 @@ def ride_cases(ride: str, *, fr=None) -> list:
             for d in fr.get_all(DOCTYPE, filters={"ride": ride})]
 
 
+def confirm_match(case_id: str, other_case_id: str, *, fr=None) -> dict:
+    """A HUMAN operator confirms a suggested match. Both cases must exist,
+    be one LOST and one FOUND, and belong to the same tenant. Sets
+    matched_case on both and moves both to MATCHED via the legal
+    transition graph (LOST/FOUND → SEARCHING → MATCHED)."""
+    from ..dispatch.lost_found import assert_transition
+    fr = _import_frappe(fr)
+    a = fr.get_doc(DOCTYPE, case_id)
+    b = fr.get_doc(DOCTYPE, other_case_id)
+    if a is None or b is None:
+        raise ValueError("both cases must exist")
+    if a.tenant != b.tenant:
+        raise ValueError("cross-tenant matches are never allowed")
+    if {a.status, b.status} - {"LOST", "FOUND", "SEARCHING", "HELD"}:
+        raise ValueError(f"cannot match {a.status} with {b.status}")
+    if a.status == b.status:
+        raise ValueError("a match is LOST x FOUND, never same-kind")
+    # legal walks only: LOST → SEARCHING → MATCHED; FOUND → HELD → MATCHED
+    NEXT = {"LOST": "SEARCHING", "FOUND": "HELD"}
+    for doc, other in ((a, b), (b, a)):
+        if doc.status in NEXT:
+            assert_transition(doc.status, NEXT[doc.status])
+            doc.status = NEXT[doc.status]
+            doc.save(ignore_permissions=True)
+        assert_transition(doc.status, "MATCHED")
+        doc.status = "MATCHED"
+        doc.matched_case = other.case_id
+        doc.save(ignore_permissions=True)
+    fr.logger("livery.lostfound").info(
+        {"lostfound": "matched", "a": case_id, "b": other_case_id})
+    return {"matched": [case_id, other_case_id]}
+
+
 def suggest(case_id: str, threshold: float = 0.5, *, fr=None) -> list:
     """Match suggestions for one case against the tenant's open cases.
     LOST x FOUND only; the human operator confirms — nothing here sets

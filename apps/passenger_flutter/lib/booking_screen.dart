@@ -17,6 +17,8 @@ class _BookingScreenState extends State<BookingScreen> {
   final _dio = Dio(BaseOptions(baseUrl: '/api/method/livery_core.api.passenger'));
   final _pickup = TextEditingController();
   final _dropoff = TextEditingController();
+  final _promo = TextEditingController();
+  final _stops = <TextEditingController>[];   // multi-stop: 0..3 waypoints
   final DateTime _when = DateTime.now().add(const Duration(hours: 2));
   String _serviceClass = 'business';
   Map<String, dynamic>? _quote;
@@ -34,6 +36,16 @@ class _BookingScreenState extends State<BookingScreen> {
         'dropoff': _dropoff.text,
         'pickup_at': _when.toUtc().toIso8601String(),
         'service_class': _serviceClass,
+        // promo: the SERVER validates (unknown/expired/wrong-currency codes
+        // are refused, never silently ignored — see rate_engine/promos)
+        if (_promo.text.trim().isNotEmpty) 'promo_code': _promo.text.trim(),
+        // multi-stop: waypoints in order; the rate engine prices the leg
+        // chain, the app never estimates a multi-stop price itself
+        if (_stops.any((c) => c.text.trim().isNotEmpty))
+          'stops': [
+            for (final c in _stops)
+              if (c.text.trim().isNotEmpty) c.text.trim(),
+          ],
       });
       setState(() => _quote = res.data['message'] as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -83,6 +95,37 @@ class _BookingScreenState extends State<BookingScreen> {
           TextField(
             controller: _dropoff,
             decoration: const InputDecoration(labelText: 'Dropoff address'),
+          ),
+          // multi-stop waypoints (max 3 — sprinter logistics sanity cap)
+          for (var i = 0; i < _stops.length; i++)
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _stops[i],
+                  decoration:
+                      InputDecoration(labelText: 'Stop ${i + 1} (optional)'),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: () => setState(() => _stops.removeAt(i)),
+              ),
+            ]),
+          if (_stops.length < 3)
+            TextButton.icon(
+              onPressed: () =>
+                  setState(() => _stops.add(TextEditingController())),
+              icon: const Icon(Icons.add),
+              label: const Text('Add a stop'),
+            ),
+          TextField(
+            controller: _promo,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(
+              labelText: 'Promo code (optional)',
+              helperText: 'Validated when you quote — invalid codes are '
+                  'refused, not ignored',
+            ),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(

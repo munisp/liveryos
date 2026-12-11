@@ -58,6 +58,7 @@ async function load(ref) {
     if (!j.ok) { $("err").textContent = j.error.message; return; }
     localStorage.setItem(cacheKey(ref), JSON.stringify({ data: j.data, at: new Date().toISOString() }));
     render(j.data, { live: true, at: new Date().toISOString() });
+    loadTrack(ref);
     subscribe(ref);
   } catch (e) {
     if (!cached) $("err").textContent = "No connection and no saved copy of this booking yet.";
@@ -84,6 +85,7 @@ function subscribe(ref) {
       j.at = new Date().toISOString();
       localStorage.setItem(cacheKey(ref), JSON.stringify(j));
       render(j.data, { live: true, at: j.at });
+      loadTrack(ref);
     }
   });
   cent.on("connected", () => { $("live").className = "on"; });
@@ -114,3 +116,57 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Deep link: ?ref=RES-9001 from a WhatsApp message opens straight to tracking.
 const q = new URLSearchParams(location.search).get("ref");
 if (q) { $("ref").value = q; load(q); }
+
+/* --- Phase AT: live track map ---------------------------------------------
+ * Track comes from geo_api.ride_track as a GeoJSON LineString. An empty
+ * LineString renders "no track yet" — the map NEVER fabricates a path.
+ * Offline: the last rendered track stays on screen, labeled by the same
+ * "last known" timestamp discipline as the rest of the page. */
+"use strict";
+
+let _map = null;
+let _trackLayer = null;
+
+async function loadTrack(rideRef) {
+  const wrap = $("mapwrap");
+  const note = $("mapnote");
+  wrap.hidden = false;
+  try {
+    const res = await fetch("/api/method/livery_core.api.geo_api.ride_track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ride_id: rideRef }),
+    });
+    if (!res.ok) throw new Error(`request failed (${res.status})`);
+    const feat = (await res.json()).message;
+    if (feat.properties.positions_wired === false) {
+      note.textContent = "live tracking not wired on this site — " +
+        "position shown above is the last confirmed state";
+      return;
+    }
+    if (!_map) {
+      _map = L.map("map").setView([38.7223, -9.1393], 13);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors", maxZoom: 19,
+      }).addTo(_map);
+    }
+    const pts = feat.geometry.coordinates;
+    if (!pts.length) {
+      note.textContent = "no track yet — the car has not sent a fix";
+      return;
+    }
+    note.textContent = `${feat.properties.points} fixes · ` +
+      `last ${new Date(feat.properties.last_fix).toLocaleTimeString()}`;
+    if (_trackLayer) _map.removeLayer(_trackLayer);
+    _trackLayer = L.geoJSON(feat, {
+      style: { color: "#1d3a5f", weight: 4 },
+    }).addTo(_map);
+    const last = pts[pts.length - 1];
+    L.circleMarker([last[1], last[0]], {
+      radius: 7, color: "#2f5d3a", fillOpacity: 0.9,
+    }).addTo(_map);
+    _map.fitBounds(_trackLayer.getBounds(), { padding: [24, 24] });
+  } catch (e) {
+    note.textContent = `map unavailable — ${e.message}`;
+  }
+}

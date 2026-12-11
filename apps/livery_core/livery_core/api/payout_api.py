@@ -144,6 +144,17 @@ def my_batches(driver_id: str, *, fr=None) -> list:
     } for d in docs]
 
 
+def pending_batches(*, fr=None, status: str = "DRAFT") -> list:
+    """Review-console read model: batches awaiting a human decision.
+    APPROVED→PAID is also a human action, so both queues list here."""
+    fr = _import_frappe(fr)
+    return [{
+        "batch_id": d.batch_id, "driver_id": d.driver_id,
+        "currency": d.currency, "total_minor": d.total_minor,
+        "status": d.status, "period": f"{d.period_start} → {d.period_end}",
+    } for d in fr.get_all(DOCTYPE, filters={"status": status})]
+
+
 def stats(*, fr=None) -> dict:
     fr = _import_frappe(fr)
     docs = fr.get_all(DOCTYPE, filters={})

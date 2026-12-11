@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiveryOS — Payout approval</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #faf9f7; color: #1c1c1a; }
+  header { padding: 12px 16px; background: #2f5d3a; color: #fff; }
+  main { max-width: 840px; margin: 16px auto; padding: 0 12px; }
+  .row { background: #fff; border: 1px solid #e3e0da; border-radius: 8px;
+         padding: 12px; margin-bottom: 8px; display: flex; gap: 12px;
+         align-items: center; flex-wrap: wrap; }
+  .row .meta { flex: 1; min-width: 220px; }
+  .amount { font-weight: 600; }
+  button { padding: 8px 12px; border-radius: 6px; border: 1px solid #2f5d3a;
+           background: #2f5d3a; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #2f5d3a; }
+  button:disabled { opacity: .5; cursor: default; }
+  .err { color: #a33; padding: 8px 0; }
+  .note { font-size: 12px; color: #666; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header><strong>Driver payouts — human approval queue</strong></header>
+<main>
+  <p class="note">Batches are built by the payout engine (per driver, per
+  currency, penny-exact). Approving and paying are HUMAN actions — nothing
+  here auto-pays. A failed action shows the server reason verbatim.</p>
+  <div id="list">Loading…</div>
+  <div id="err" class="err"></div>
+</main>
+<script src="payouts.js"></script>
+</body>
+</html>

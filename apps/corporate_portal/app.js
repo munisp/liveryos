@@ -86,4 +86,79 @@ $("book").addEventListener("submit", async (ev) => {
   }
 });
 
+/* --- Phase AT: roster + statements self-service ------------------------ */
+
+const CORP_API = "/api/method/livery_core.api.corporate_api";
+
+async function corpApi(path, body) {
+  const res = await fetch(`${CORP_API}.${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  if (!res.ok) throw new Error(`request failed (${res.status})`);
+  return (await res.json()).message;
+}
+
+function customerRef() {
+  // The account view already resolves the corporate customer server-side;
+  // reuse it so the roster/invoices can never leak across customers.
+  return account && account.customer;
+}
+
+async function loadRoster() {
+  const box = $("roster");
+  try {
+    const rows = await corpApi("roster", { customer: customerRef() });
+    box.innerHTML = rows.length
+      ? rows.map((t) => `<div class="note">${t.full_name} — ${t.contact}` +
+          `${t.notes ? ` (${t.notes})` : ""} ` +
+          `<a href="#" data-key="${t.traveler_key}" class="rm">remove</a></div>`)
+          .join("")
+      : '<div class="note">No travelers yet.</div>';
+    box.querySelectorAll(".rm").forEach((a) => {
+      a.onclick = async (e) => {
+        e.preventDefault();
+        await corpApi("remove_traveler", { traveler_key: a.dataset.key });
+        loadRoster();
+      };
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="note err">Roster failed — ${e.message}</div>`;
+  }
+}
+
+async function loadInvoices() {
+  const box = $("invoices");
+  try {
+    const rows = await corpApi("invoices", { customer: customerRef() });
+    box.innerHTML = rows.length
+      ? rows.map((i) => `<div class="note">${i.invoice_id} — ` +
+          `${fmt(i.amount_minor, i.currency)} — ${i.status} ` +
+          `(${i.posting_date})</div>`).join("")
+      : '<div class="note">No invoices yet.</div>';
+  } catch (e) {
+    box.innerHTML = `<div class="note err">Statements failed — ${e.message}</div>`;
+  }
+}
+
+$("addtraveler").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await corpApi("add_traveler", {
+      tenant: tenantFromHost(),
+      customer: customerRef(),
+      full_name: $("tname").value,
+      contact: $("tcontact").value,
+      notes: $("tnotes").value,
+    });
+    $("tname").value = $("tcontact").value = $("tnotes").value = "";
+    loadRoster();
+  } catch (err) {
+    $("roster").innerHTML = `<div class="note err">${err.message}</div>`;
+  }
+});
+
 init();
+loadRoster();
+loadInvoices();

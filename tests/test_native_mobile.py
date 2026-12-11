@@ -132,3 +132,56 @@ def test_android_scaffolds_present_with_honest_permissions():
 def test_dart_unit_tests_ship_with_apps():
     assert (DRIVER / "test" / "extras_capture_test.dart").exists()
     assert (PASSENGER / "test" / "lost_found_test.dart").exists()
+
+
+# --- Phase AT: surface build-out --------------------------------------------
+
+def test_driver_documents_screen_honest_verification():
+    src = _read(DRIVER / "lib" / "documents_screen.dart")
+    assert "Pending review — not yet verified" in src
+    assert "does not make you compliant" in src   # upload ≠ compliance
+    assert "nothing was stored" in src            # no fake success
+    assert "document_api" in src
+
+
+def test_driver_ride_cache_labeled_and_navigation_hands_off():
+    src = _read(DRIVER / "lib" / "ride_cache.dart")
+    assert "last known" in src
+    assert "never re-implement navigation" in src
+    assert "geo:" in src and "maps/dir" in src    # hand-off, not in-app nav
+
+
+def test_passenger_history_receipts_rating_honest():
+    src = _read(PASSENGER / "lib" / "history_screen.dart")
+    assert "amount_label" in src                  # quoted vs final labeled
+    assert "COMPLETED" in src                     # rate only completed
+    assert "nothing was saved" in src             # no fake rating
+    assert "passenger_api" in src
+
+
+def test_passenger_booking_promo_and_multistop():
+    src = _read(PASSENGER / "lib" / "booking_screen.dart")
+    assert "promo_code" in src
+    assert "refused, not ignored" in src          # promo honesty
+    assert "'stops'" in src                       # multi-stop waypoints
+    assert "never estimates a multi-stop price itself" in src
+
+
+def test_review_console_payouts_and_matcher_and_opsmap():
+    payouts = _read(ROOT / "apps" / "review_console" / "payouts.js")
+    assert "pending_batches" in payouts and "transition_batch" in payouts
+    assert "verbatim" in payouts
+    matcher = _read(ROOT / "apps" / "review_console" / "lostfound.js")
+    assert "confirm_match" in matcher and "HUMAN" in matcher
+    opsmap = _read(ROOT / "apps" / "review_console" / "opsmap.js")
+    assert "stale" in opsmap and "does not simulate pins" in opsmap
+    assert "dispatch_map" in opsmap
+
+
+def test_corporate_statements_roster_and_passenger_map():
+    corp = _read(ROOT / "apps" / "corporate_portal" / "app.js")
+    assert "corporate_api" in corp
+    assert "remove_traveler" in corp and "invoices" in corp
+    pax = _read(ROOT / "apps" / "passenger_pwa" / "app.js")
+    assert "ride_track" in pax and "NEVER fabricates a path" in pax
+    assert "loadTrack(ref)" in pax               # wired into render
