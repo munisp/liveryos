@@ -1,0 +1,35 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-11 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "ride", "reporter", "status", "description", "contact",
+    "reported_at", "matched_case", "resolution_note"
+  ],
+  "fields": [
+    {"fieldname": "ride", "fieldtype": "Link", "label": "Ride", "options": "Livery Ride", "reqd": 1},
+    {"fieldname": "reporter", "fieldtype": "Select", "label": "Reporter", "options": "driver\npassenger", "reqd": 1},
+    {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "LOST\nFOUND\nSEARCHING\nHELD\nMATCHED\nRETURNED\nCLOSED_NOT_FOUND\nDISPOSED", "reqd": 1},
+    {"fieldname": "description", "fieldtype": "Small Text", "label": "Item Description", "reqd": 1},
+    {"fieldname": "contact", "fieldtype": "Data", "label": "Contact"},
+    {"fieldname": "reported_at", "fieldtype": "Datetime", "label": "Reported At", "reqd": 1},
+    {"fieldname": "matched_case", "fieldtype": "Link", "label": "Matched Case", "options": "Livery Lost Found", "read_only": 1},
+    {"fieldname": "resolution_note", "fieldtype": "Small Text", "label": "Resolution Note"}
+  ],
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-12-11 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Dispatch",
+  "name": "Livery Lost Found",
+  "owner": "Administrator",
+  "permissions": [
+    {"create": 1, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}
+  ],
+  "sort_field": "reported_at",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

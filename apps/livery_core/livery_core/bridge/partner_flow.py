@@ -130,10 +130,12 @@ class PartnerFlow:
     """Runs the CE farm-in lifecycle against a tenant."""
 
     def __init__(self, *, estimator: Estimator, guard: IdempotencyGuard,
+                 promo_store=None,
                  quote_store: QuoteStore, booking_store: BookingStore,
                  outbox_sink: Callable[[OutboxRow], None]):
         self._estimator = estimator
         self._guard = guard
+        self._promos = promo_store          # None = promo codes refused
         self._quotes = quote_store
         self._bookings = booking_store
         self._outbox = outbox_sink
@@ -173,6 +175,21 @@ class PartnerFlow:
             pickup_at=intake["pickup_at"], pickup_lat=est.pickup_lat,
             pickup_lng=est.pickup_lng, lead_minutes=lead)
         quote = price(ctx, rules)
+        # Phase AN-1: optional promo code — validated (expiry, caps,
+        # currency fence) and traced like any other rule application.
+        promo_code = (body.get("promo_code") or "").strip()
+        if promo_code:
+            if self._promos is None:
+                raise PartnerFlowError(
+                    "promo codes are not enabled for this tenant — "
+                    "refused, not silently ignored")
+            from ..rate_engine.promos import apply_promo, validate_promo
+            promo = validate_promo(
+                self._promos, tenant=tenant, code=promo_code,
+                customer=intake["correlation_id"],
+                currency=intake["currency"],
+                service_class=ctx.service_class, now=now)
+            quote = apply_promo(quote, promo)
         expires_at = now + timedelta(seconds=QUOTE_TTL_SECONDS)
         response = build_quote_response(
             quote, quote_id=quote_id, currency=intake["currency"],
