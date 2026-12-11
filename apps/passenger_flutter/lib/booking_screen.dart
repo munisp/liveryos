@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Booking screen — quote first (with engine provenance), then confirm.
 ///
@@ -17,7 +17,7 @@ class _BookingScreenState extends State<BookingScreen> {
   final _dio = Dio(BaseOptions(baseUrl: '/api/method/livery_core.api.passenger'));
   final _pickup = TextEditingController();
   final _dropoff = TextEditingController();
-  DateTime _when = DateTime.now().add(const Duration(hours: 2));
+  final DateTime _when = DateTime.now().add(const Duration(hours: 2));
   String _serviceClass = 'business';
   Map<String, dynamic>? _quote;
   String? _error;

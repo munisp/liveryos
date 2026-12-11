@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0  # Material widgets (flutter/material.dart deprecated in 3.47+)
   geolocator: ^12.0.0      # position stream
   dio: ^5.7.0              # bench REST (retry + offline queue hooks)
   shared_preferences: ^2.3.0  # offline transition queue

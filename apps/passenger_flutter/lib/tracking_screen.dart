@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Live tracking — Centrifugo subscription for position updates, REST
 /// fallback poll, explicit offline/last-known labeling.

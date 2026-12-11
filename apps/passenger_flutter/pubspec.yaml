@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0  # Material widgets (flutter/material.dart deprecated in 3.47+)
   dio: ^5.7.0
   centrifuge: ^0.15.0     # live ride tracking channel
   livekit_client: ^2.2.0  # masked driver calls
