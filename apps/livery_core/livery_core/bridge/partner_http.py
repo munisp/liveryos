@@ -3,18 +3,21 @@
 Framework-free WSGI (stdlib only — CI installs nothing but pytest): the
 Frappe/bench layer or any wsgiref/gunicorn server can host this unchanged.
 
-    POST /partner/v1/quotes    QuoteRequest  -> Quote      (CE client.go)
-    POST /partner/v1/bookings  BookingRequest -> Booking   (+ Idempotency-Key)
+    POST /api/partner/quotes    QuoteRequest  -> Quote    (CE client.go)
+    POST /api/partner/bookings  BookingRequest -> Booking (+ Idempotency-Key)
 
-Authn/z (fail closed, same discipline as the rest of the seam):
-- Authorization: Bearer <RS256 JWT> verified by the injected claims
-  verifier (JwksVerifier in prod — signature, expiry, lifetime, kid).
-- Verified claims then pass validate_federation_claims (issuer allowlist,
-  role=demand_partner, org identity). The token's kid (JWS header) is
-  merged into the claims so the audit trail keeps the signing key id.
-- The LiveryOS tenant is the claims' org_id; tenants maps tenant -> market.
-  Unknown org -> 403: demand for a tenant we do not serve is refused,
-  never black-holed.
+Authn/z (fail closed, same discipline as the rest of the seam). TWO
+credential kinds, matching what CE actually sends:
+- X-Api-Key: <scoped partner key> — the farm-in path. Validated against
+  the injected ApiKeyStore with the scope the route requires
+  (quotes.request / bookings.create); the key's tenant is the LiveryOS
+  tenant. Unknown/revoked/expired/under-scoped -> 401/403.
+- Authorization: Bearer <RS256 JWT> — the federation path. Verified by
+  the injected claims verifier (JwksVerifier in prod), then
+  validate_federation_claims (issuer allowlist, role=demand_partner, org
+  identity). The LiveryOS tenant is the claims' org_id.
+- Neither present -> 401. Unknown tenant (either path) -> 403: demand
+  for a tenant we do not serve is refused, never black-holed.
 
 Errors are JSON {error: {code, message}}; 4xx = caller's problem
 (validation, auth, conflict), never a silent 500 for known refusals.
@@ -25,11 +28,14 @@ from __future__ import annotations
 import json
 from typing import Callable, Dict, Optional
 
+from ..onboarding.apikeys import ApiKeyError, ApiKeyStore
 from .concierge_bridge import BridgeError, validate_federation_claims
 from .jwks import FederationError
 from .partner_flow import PartnerFlow, PartnerFlowError
 
 ROLE = "demand_partner"
+ROUTE_SCOPES = {"/api/partner/quotes": "quotes.request",
+                "/api/partner/bookings": "bookings.create"}
 
 STATUS = {
     200: "200 OK", 400: "400 Bad Request", 401: "401 Unauthorized",
@@ -54,15 +60,36 @@ def make_partner_app(*, flow: PartnerFlow,
                      claims_verifier: Callable[[str], dict],
                      allowed_issuers: frozenset,
                      tenants: Dict[str, str],
+                     api_keys: Optional[ApiKeyStore] = None,
                      now: Optional[Callable] = None) -> Callable:
     """Build the WSGI app. `tenants` maps tenant slug -> market ("PT"/"NG").
+    `api_keys` enables the X-Api-Key farm-in path (None = Bearer-only).
     `now` is injectable for tests (same discipline as JwksVerifier)."""
 
-    def authenticate(environ) -> tuple[str, str]:
+    def resolve_tenant(tenant: str) -> tuple[str, str]:
+        market = tenants.get(tenant)
+        if market is None:
+            raise _HttpError(403, "unknown_tenant",
+                             f"org {tenant!r} is not a served tenant — "
+                             "refused, not black-holed")
+        return tenant, market
+
+    def authenticate(environ, path: str) -> tuple[str, str]:
+        api_key = environ.get("HTTP_X_API_KEY", "")
+        if api_key:
+            if api_keys is None:
+                raise _HttpError(401, "api_key_not_accepted",
+                                 "this edge does not accept partner keys")
+            try:
+                rec = api_keys.validate(api_key, scope=ROUTE_SCOPES[path],
+                                        now=now() if now else None)
+            except ApiKeyError as e:
+                raise _HttpError(403, "bad_api_key", str(e))
+            return resolve_tenant(rec.tenant)
         header = environ.get("HTTP_AUTHORIZATION", "")
         if not header.startswith("Bearer "):
-            raise _HttpError(401, "missing_bearer",
-                             "Authorization: Bearer <token> required")
+            raise _HttpError(401, "missing_credentials",
+                             "X-Api-Key or Authorization: Bearer required")
         token = header[len("Bearer "):]
         try:
             claims = claims_verifier(token)
@@ -78,13 +105,7 @@ def make_partner_app(*, flow: PartnerFlow,
                 now=now() if now else None)
         except BridgeError as e:
             raise _HttpError(403, "federation_refused", str(e))
-        tenant = fed.org_id
-        market = tenants.get(tenant)
-        if market is None:
-            raise _HttpError(403, "unknown_tenant",
-                             f"org {tenant!r} is not a served tenant — "
-                             "refused, not black-holed")
-        return tenant, market
+        return resolve_tenant(fed.org_id)
 
     def read_body(environ) -> dict:
         try:
@@ -104,12 +125,12 @@ def make_partner_app(*, flow: PartnerFlow,
         method = environ.get("REQUEST_METHOD", "")
         path = environ.get("PATH_INFO", "")
         try:
-            if path not in ("/partner/v1/quotes", "/partner/v1/bookings"):
+            if path not in ROUTE_SCOPES:
                 raise _HttpError(404, "not_found", f"no route {path}")
             if method != "POST":
                 raise _HttpError(405, "method_not_allowed",
                                  f"{method} not allowed on {path}")
-            tenant, market = authenticate(environ)
+            tenant, market = authenticate(environ, path)
             body = read_body(environ)
             if path.endswith("/quotes"):
                 result = flow.request_quote(body, tenant=tenant,
