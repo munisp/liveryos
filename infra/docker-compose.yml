@@ -170,6 +170,7 @@ services:
     working_dir: /repo
     volumes:
       - ..:/repo:ro
+      - seam-data:/seam
     command: ["python3", "scripts/serve_partner_api.py"]
     environment:
       PORT: "8090"
@@ -177,6 +178,9 @@ services:
       LIVERYOS_ALLOWED_ISSUERS: http://keycloak:8080/realms/liveryos
       LIVERYOS_TENANTS: ${LIVERYOS_TENANTS:-lisboa_prime:PT,lagos_vip:NG}
       LIVERYOS_DEV_BASE_MINOR: ${LIVERYOS_DEV_BASE_MINOR:-2450}
+      # Phase AJ: durable seam stores (quotes/bookings/idem/keys/outbox)
+      # — a container restart no longer loses partner state.
+      LIVERYOS_DB_PATH: /seam/seam.db
     ports:
       - "8090:8090"
 
@@ -243,6 +247,7 @@ services:
 
 volumes:
   mariadb-data:
+  seam-data:
   livery-pg-data:
   redis-data:
   bench-sites:
