@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiveryOS — Triage Review Console</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root { --navy: #1D3A5F; --gold: #C9A869; --cream: #FAF7F0; --ink: #222; }
+    * { box-sizing: border-box; }
+    body { font-family: Georgia, serif; background: var(--cream); color: var(--ink);
+           margin: 0; }
+    header { background: var(--navy); color: #fff; padding: 14px 22px;
+             display: flex; justify-content: space-between; align-items: baseline; }
+    header h1 { font-size: 1.15rem; margin: 0; }
+    #stats { font-size: 0.85rem; opacity: 0.9; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .hint { font-size: 0.85rem; color: #555; margin-bottom: 14px; }
+    .row { background: #fff; border: 1px solid #ddd; border-left: 4px solid var(--gold);
+           padding: 14px 16px; margin-bottom: 12px; }
+    .row .meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; }
+    .meta b { color: var(--navy); }
+    .fallback { color: #8a5a00; font-style: italic; }
+    form.label { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;
+                 align-items: center; }
+    select, input[type=text] { padding: 6px 8px; font-family: inherit;
+                               border: 1px solid #bbb; background: #fff; }
+    input[type=text] { flex: 1; min-width: 220px; }
+    button { background: var(--navy); color: #fff; border: 0; padding: 8px 16px;
+             font-family: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .msg { font-size: 0.85rem; margin-top: 8px; }
+    .msg.err { color: #9c1c1c; }
+    .msg.ok { color: #1c6b2f; }
+    #empty { text-align: center; color: #666; padding: 60px 0; display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Triage Review Console</h1>
+    <span id="stats">loading…</span>
+  </header>
+  <main>
+    <p class="hint">Label what the customer actually wanted. Labels are
+      <b>write-once</b> — they feed Jev calibration, so a wrong label is
+      worse than an honest "unclear". A reason is required for every label.</p>
+    <div id="queue"></div>
+    <div id="empty">Queue is clear — nothing pending review.</div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

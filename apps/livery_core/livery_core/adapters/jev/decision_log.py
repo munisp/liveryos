@@ -153,6 +153,14 @@ class InMemoryDecisionLog:
             return 0
         raise DecisionLogError(f"unsupported SQL: {sql!r}")
 
+    def label(self, row_id: int, intent_label: str, outcome_ok: bool) -> None:
+        """Same guarded semantics as DecisionLogWriter.label."""
+        rows = self.execute(LABEL_SQL, label_params(row_id, intent_label,
+                                                    outcome_ok))
+        if rows == 0:
+            raise LabelConflictError(
+                f"row {row_id} already labeled — labels are write-once.")
+
     def pending(self, tenant: str) -> list:
         return [r for r in self.rows
                 if r.tenant == tenant and r.intent_true == UNLABELED]

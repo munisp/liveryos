@@ -1,0 +1,9 @@
+{
+  "name": "LiveryOS Triage Review Console",
+  "short_name": "Livery Review",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#1D3A5F",
+  "icons": []
+}

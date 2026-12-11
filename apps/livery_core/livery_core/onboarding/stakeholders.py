@@ -19,10 +19,11 @@ ROLE_PERMISSIONS = {
     "owner": frozenset({
         "tenant.manage", "stakeholders.manage", "apikeys.manage",
         "billing.manage", "reports.view", "dispatch.manage",
-        "bookings.manage", "partners.manage", "kyc.manage"}),
+        "bookings.manage", "partners.manage", "kyc.manage",
+        "reviews.label"}),
     "dispatcher": frozenset({
         "dispatch.manage", "bookings.manage", "rides.view",
-        "drivers.view", "flights.view"}),
+        "drivers.view", "flights.view", "reviews.label"}),
     "finance": frozenset({
         "invoices.manage", "payments.view", "settlements.manage",
         "reports.view"}),
@@ -147,6 +148,10 @@ class StakeholderRegistry:
     def active(self) -> list:
         return [s for s in self._by_email.values()
                 if s.status == StakeholderStatus.ACTIVE]
+
+    def get(self, email: str) -> "Optional[Stakeholder]":
+        """Lookup without raising — for permission gates that deny."""
+        return self._by_email.get((email or "").strip().lower())
 
     def _get(self, email: str) -> Stakeholder:
         s = self._by_email.get((email or "").strip().lower())
