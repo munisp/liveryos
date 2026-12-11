@@ -57,7 +57,8 @@ step "LiveryOS partner API (TLS + drain to CE)"
 PORT=$API_PORT \
 LIVERYOS_JWKS_URL="http://127.0.0.1:$JWKS_PORT/jwks" \
 LIVERYOS_ALLOWED_ISSUERS="https://keycloak.liveryos.example/realms/lisboa_prime" \
-LIVERYOS_DEV_API_KEYS="$API_KEY:lisboa_prime:quotes.request,bookings.create;$OPS_KEY:lisboa_prime:ops.dispatch,ops.billing" \
+LIVERYOS_DEV_API_KEYS="$API_KEY:lisboa_prime:quotes.request,bookings.create;$OPS_KEY:lisboa_prime:ops.dispatch,ops.billing,ops.admin" \
+LIVERYOS_DB_PATH="$WORK/seam.db" \
 LIVERYOS_CE_WEBHOOK_URL="http://127.0.0.1:$CE_PORT/webhooks/liveryos" \
 LIVERYOS_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
 LIVERYOS_TLS_CERT="$WORK/srv.pem" LIVERYOS_TLS_KEY="$WORK/srv.key" \
@@ -73,6 +74,7 @@ done
 grep -q "liveryos webhook: POST /webhooks/liveryos wired" "$WORK/ce.log"
 grep -q "partner API on https" "$WORK/api.log"
 grep -q "draining to" "$WORK/api.log"
+grep -q "seam stores durable" "$WORK/api.log"   # Phase AJ: sqlite wired
 
 step "paircheck: quote -> booking -> idempotent retry (over TLS, X-Api-Key)"
 PAIR_BASE_URL="https://localhost:$API_PORT" PAIR_API_KEY="$API_KEY" \
@@ -127,6 +129,21 @@ echo "farmed: booking $BOOKING_ID ($(python3 -c "import json,sys;d=json.load(sys
 STATUS=$(curl -s "$CE_API/v1/requests/$SR_ID/farm-ins" -H "X-Tenant-ID: $TENANT_ID" | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['status'])")
 [ "$STATUS" = "created" ] || { echo "FAIL: pre-event status $STATUS"; exit 1; }
 
+step "Phase AJ live: restart partner-api mid-lifecycle — booking, keys and outbox must survive"
+kill "${PIDS[2]}"; sleep 1   # the first partner-api instance
+PORT=$API_PORT \
+LIVERYOS_JWKS_URL="http://127.0.0.1:$JWKS_PORT/jwks" \
+LIVERYOS_ALLOWED_ISSUERS="https://keycloak.liveryos.example/realms/lisboa_prime" \
+LIVERYOS_DEV_API_KEYS="$API_KEY:lisboa_prime:quotes.request,bookings.create;$OPS_KEY:lisboa_prime:ops.dispatch,ops.billing,ops.admin" \
+LIVERYOS_DB_PATH="$WORK/seam.db" \
+LIVERYOS_CE_WEBHOOK_URL="http://127.0.0.1:$CE_PORT/webhooks/liveryos" \
+LIVERYOS_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
+LIVERYOS_TLS_CERT="$WORK/srv.pem" LIVERYOS_TLS_KEY="$WORK/srv.key" \
+  python3 "$ROOT/scripts/serve_partner_api.py" >> "$WORK/api.log" 2>&1 &
+PIDS+=($!)
+sleep 2
+grep -c "seam stores durable" "$WORK/api.log" | grep -q 2   # second boot also durable
+
 curl -sk --cacert "$WORK/ca.pem" -X POST "https://localhost:$API_PORT/api/ops/trips/assign" \
   -H "X-Api-Key: $OPS_KEY" -H "Content-Type: application/json" \
   -d "{\"booking_id\": \"$BOOKING_ID\", \"driver_id\": \"drv_pair\", \"vehicle_plate\": \"PT-00-PR\"}" > /dev/null
@@ -146,5 +163,39 @@ if grep -qE "DEAD-LETTER|retry evt" "$WORK/api.log"; then
   echo "FAIL: outbox errors:"; grep -E "DEAD-LETTER|retry evt" "$WORK/api.log"; exit 1
 fi
 
+step "Phase AK/AL live: operator surface + correlation"
+# LiveryOS health: all 3 lifecycle events delivered (survived the restart)
+HEALTH=$(curl -sk --cacert "$WORK/ca.pem" \
+  "https://localhost:$API_PORT/api/ops/health" -H "X-Api-Key: $OPS_KEY")
+echo "$HEALTH" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+assert d['status']=='ok', d
+assert d['outbox']['delivered']>=3, d['outbox']
+assert d['outbox']['dead_lettered']==0, d['outbox']
+print('health ok:', d['outbox'])"
+# dead-letter queue is inspectable and empty
+curl -sk --cacert "$WORK/ca.pem" \
+  "https://localhost:$API_PORT/api/ops/outbox/dead-letters" -H "X-Api-Key: $OPS_KEY" \
+  | grep -q '"dead_letters": \[\]'
+# correlation id echoes (caller-supplied)
+code=$(curl -sk --cacert "$WORK/ca.pem" -o /dev/null -w "%{http_code}" \
+  -D "$WORK/corr.h" -X POST "https://localhost:$API_PORT/api/partner/quotes" \
+  -H "X-Api-Key: $API_KEY" -H "X-Correlation-Id: pair-corr-7" \
+  -H "Content-Type: application/json" \
+  -d "{\"pickup\":\"A\",\"dropoff\":\"B\",\"pickup_at\":\"2030-01-01T10:00:00Z\",\"passengers\":1,\"service_type\":\"transport\",\"currency\":\"EUR\",\"correlation_id\":\"pair-corr-7\"}")
+[ "$code" = "200" ] && grep -qi "X-Correlation-Id: pair-corr-7" "$WORK/corr.h"
+grep -q '"correlation_id": "pair-corr-7"' "$WORK/api.log"
+# CE webhook stats: 3 lifecycle events processed, none rejected
+curl -s "http://127.0.0.1:$CE_PORT/webhooks/liveryos/stats" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+assert d['processed']>=3, d
+assert d['rejected']==1, d   # the unsigned-negative earlier in this script
+assert d['projection_refused']==0, d
+print('ce webhook stats ok:', d)"
+# structured event logs on the CE side join on event ids
+grep -q "partnerbridge: event .* type=booking.created .* processed" "$WORK/ce.log"
+
 echo
-echo "PAIR TEST PASSED (full lifecycle) — logs in $WORK"
+echo "PAIR TEST PASSED (full lifecycle + restart durability + operator surface) — logs in $WORK"

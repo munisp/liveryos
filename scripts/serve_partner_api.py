@@ -48,31 +48,50 @@ DEV_BASE_MINOR = int(os.environ.get("LIVERYOS_DEV_BASE_MINOR", "2450"))
 PORT = int(os.environ.get("PORT", "8090"))
 
 
-def build_outbox_sink(pending: list, lock: threading.Lock):
+def build_outbox_sink(store=None):
+    """outbox_sink: durable when a SqliteSeamStore is wired, else memory."""
+    if store is not None:
+        def sink(row):
+            store.put_event(row)
+            print(f"[outbox] queued {row.type} {row.event_id} (durable)",
+                  flush=True)
+        return sink
+    pending, lock = [], threading.Lock()
     def sink(row):
         with lock:
             pending.append(row)
-        print(f"[outbox] queued {row.type} {row.event_id}", flush=True)
+        print(f"[outbox] queued {row.type} {row.event_id} (in-memory — "
+              "a restart loses this)", flush=True)
+    sink.pending, sink.lock = pending, lock
     return sink
 
 
-def drain_loop(pending, lock, deliver, interval=0.5):
-    """At-least-once drain: dispatch_batch owns backoff/dead-letter;
-    delivered or dead-lettered rows leave the pending list."""
+def drain_loop(source, deliver, store=None, interval=0.5):
+    """At-least-once drain: dispatch_batch owns backoff/dead-letter.
+    With a durable store, each row's state is persisted after the batch
+    — a crash mid-cycle replays the event (at-least-once, CE dedupes)."""
     while True:
-        with lock:
-            batch = [r for r in pending if r.pending]
+        if store is not None:
+            batch = store.pending_events()
+        else:
+            with source.lock:
+                batch = [r for r in source.pending if r.pending]
         if batch:
             summary = dispatch_batch(batch, deliver)
-            with lock:
+            if store is not None:
                 for r in batch:
-                    if not r.pending:
-                        pending.remove(r)
+                    store.update_event(r)
+            else:
+                with source.lock:
+                    for r in batch:
+                        if not r.pending:
+                            source.pending.remove(r)
             for e in summary.errors:
                 print(f"[outbox] {e}", flush=True)
             if summary.dead_lettered:
                 print(f"[outbox] DEAD-LETTERED {summary.dead_lettered} "
-                      "event(s) — operator action required", flush=True)
+                      "event(s) — operator action required "
+                      "(/api/ops/outbox/dead-letters)", flush=True)
         time.sleep(interval)
 
 
@@ -86,21 +105,48 @@ def main():
     tenants = dict(t.split(":", 1) for t in os.environ.get(
         "LIVERYOS_TENANTS", "lisboa_prime:PT,lagos_vip:NG").split(","))
 
-    pending, lock = [], threading.Lock()
+    # Phase AJ: LIVERYOS_DB_PATH switches every seam store (quotes,
+    # bookings, idempotency keys, API keys, outbox) to one durable
+    # SQLite file — a restart no longer forgets issued keys, in-flight
+    # bookings, or undelivered events. Unset = in-memory, logged loudly.
+    db_path = os.environ.get("LIVERYOS_DB_PATH", "")
+    seam = None
+    if db_path:
+        from livery_core.bridge.persist import (BookingStoreView,
+                                                IdemStoreView,
+                                                QuoteStoreView,
+                                                SqliteSeamStore)
+        seam = SqliteSeamStore(db_path)
+        quote_store, booking_store = (QuoteStoreView(seam),
+                                      BookingStoreView(seam))
+        idem_store, api_keys = IdemStoreView(seam), seam
+        print(f"[persist] seam stores durable at {db_path} (sqlite, WAL)",
+              flush=True)
+    else:
+        from livery_core.onboarding.apikeys import InMemoryApiKeyStore
+        quote_store, booking_store = (InMemoryQuoteStore(),
+                                      InMemoryBookingStore())
+        idem_store, api_keys = InMemoryIdemStore(), InMemoryApiKeyStore()
+        print("[persist] LIVERYOS_DB_PATH unset — quotes/bookings/keys/"
+              "outbox are IN-MEMORY; a restart loses them (dev only)",
+              flush=True)
+
+    sink = build_outbox_sink(seam)
     flow = PartnerFlow(
         estimator=lambda p, d: Estimation(base_minor=DEV_BASE_MINOR,
                                           pickup_lat=0.0, pickup_lng=0.0),
-        guard=IdempotencyGuard(InMemoryIdemStore()),
-        quote_store=InMemoryQuoteStore(),
-        booking_store=InMemoryBookingStore(),
-        outbox_sink=build_outbox_sink(pending, lock))
+        guard=IdempotencyGuard(idem_store),
+        quote_store=quote_store,
+        booking_store=booking_store,
+        outbox_sink=sink)
 
     ce_webhook = os.environ.get("LIVERYOS_CE_WEBHOOK_URL", "")
     webhook_secret = os.environ.get("LIVERYOS_WEBHOOK_SECRET", "")
     if ce_webhook and webhook_secret:
         deliver = webhook_deliver(ce_webhook, webhook_secret)
-        threading.Thread(target=drain_loop, args=(pending, lock, deliver),
-                         daemon=True).start()
+        threading.Thread(target=drain_loop,
+                         args=(sink, deliver),
+                         kwargs={"store": seam}, daemon=True).start()
         print(f"[outbox] draining to {ce_webhook} (HMAC-signed, "
               "at-least-once)", flush=True)
     else:
@@ -110,10 +156,8 @@ def main():
 
     # X-Api-Key farm-in path (CE's client.go sends X-Api-Key). Dev keys
     # come from LIVERYOS_DEV_API_KEYS="plaintext:tenant:scope1,scope2;..."
-    # — production swaps in the Postgres ApiKeyStore, same interface.
-    from livery_core.onboarding.apikeys import (InMemoryApiKeyStore,
-                                                issue_key)
-    api_keys = InMemoryApiKeyStore()
+    # — seeded idempotently (INSERT OR REPLACE by hash), so restarts do
+    # not duplicate; production issues keys via onboarding.issue_key.
     for spec in filter(None, os.environ.get(
             "LIVERYOS_DEV_API_KEYS", "").split(";")):
         plaintext, tenant, scopes = spec.split(":")
@@ -129,7 +173,8 @@ def main():
     verifier = JwksVerifier(jwks_url)
     app = make_partner_app(flow=flow, claims_verifier=verifier.verify,
                            allowed_issuers=frozenset(issuers.split(",")),
-                           tenants=tenants, api_keys=api_keys)
+                           tenants=tenants, api_keys=api_keys,
+                           outbox_store=seam)
     httpd = make_server("0.0.0.0", PORT, app)
     cert, key = (os.environ.get("LIVERYOS_TLS_CERT", ""),
                  os.environ.get("LIVERYOS_TLS_KEY", ""))

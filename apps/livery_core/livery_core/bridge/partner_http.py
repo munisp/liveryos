@@ -39,13 +39,24 @@ ROUTE_SCOPES = {"/api/partner/quotes": "quotes.request",
                 # supply-side ops (bench/dispatch/billing calls these —
                 # X-Api-Key only, federation tokens are demand-side)
                 "/api/ops/trips/assign": "ops.dispatch",
-                "/api/ops/invoices/paid": "ops.billing"}
-OPS_ROUTES = {"/api/ops/trips/assign", "/api/ops/invoices/paid"}
+                "/api/ops/invoices/paid": "ops.billing",
+                # operator surface (Phase AK/AL): health, outbox
+                # inspection and dead-letter requeue — X-Api-Key only
+                "/api/ops/health": "ops.admin",
+                "/api/ops/outbox/stats": "ops.admin",
+                "/api/ops/outbox/dead-letters": "ops.admin",
+                "/api/ops/outbox/requeue": "ops.admin"}
+OPS_ROUTES = {p for p in ROUTE_SCOPES if p.startswith("/api/ops/")}
+ROUTE_METHODS = {"/api/ops/health": "GET",
+                 "/api/ops/outbox/stats": "GET",
+                 "/api/ops/outbox/dead-letters": "GET",
+                 "/api/ops/outbox/requeue": "POST"}
 
 STATUS = {
     200: "200 OK", 400: "400 Bad Request", 401: "401 Unauthorized",
     403: "403 Forbidden", 404: "404 Not Found", 405: "405 Method Not Allowed",
     409: "409 Conflict", 500: "500 Internal Server Error",
+    503: "503 Service Unavailable",
 }
 
 
@@ -66,10 +77,27 @@ def make_partner_app(*, flow: PartnerFlow,
                      allowed_issuers: frozenset,
                      tenants: Dict[str, str],
                      api_keys: Optional[ApiKeyStore] = None,
-                     now: Optional[Callable] = None) -> Callable:
+                     now: Optional[Callable] = None,
+                     outbox_store=None,
+                     started_at: Optional[float] = None,
+                     log: Optional[Callable[[dict], None]] = None
+                     ) -> Callable:
     """Build the WSGI app. `tenants` maps tenant slug -> market ("PT"/"NG").
     `api_keys` enables the X-Api-Key farm-in path (None = Bearer-only).
-    `now` is injectable for tests (same discipline as JwksVerifier)."""
+    `now` is injectable for tests (same discipline as JwksVerifier).
+    `outbox_store` (SqliteSeamStore) enables the ops.admin routes —
+    without it they return 503 (honest: nothing to inspect in memory).
+    `log` receives one structured dict per request (Phase AL)."""
+
+    import time as _time
+    import uuid as _uuid
+    t0 = started_at if started_at is not None else _time.time()
+
+    def emit(entry: dict) -> None:
+        if log is not None:
+            log(entry)
+        else:
+            print(json.dumps(entry, sort_keys=True), flush=True)
 
     def resolve_tenant(tenant: str) -> tuple[str, str]:
         market = tenants.get(tenant)
@@ -132,42 +160,97 @@ def make_partner_app(*, flow: PartnerFlow,
     def app(environ, start_response):
         method = environ.get("REQUEST_METHOD", "")
         path = environ.get("PATH_INFO", "")
+        # Phase AL: one correlation id per request — caller-supplied
+        # (CE sends X-Correlation-Id) or minted here; echoed back so
+        # logs on both sides join on the same value.
+        corr = environ.get("HTTP_X_CORRELATION_ID") or _uuid.uuid4().hex[:16]
+        tenant_for_log = None
         try:
             if path not in ROUTE_SCOPES:
                 raise _HttpError(404, "not_found", f"no route {path}")
-            if method != "POST":
+            want_method = ROUTE_METHODS.get(path, "POST")
+            if method != want_method:
                 raise _HttpError(405, "method_not_allowed",
                                  f"{method} not allowed on {path}")
             tenant, market = authenticate(environ, path)
-            body = read_body(environ)
-            if path.endswith("/quotes"):
-                result = flow.request_quote(body, tenant=tenant,
-                                            market=market, rules=[])
-            elif path.endswith("/bookings"):
-                result = flow.create_booking(
-                    body, tenant=tenant, market=market,
-                    idempotency_key=environ.get("HTTP_IDEMPOTENCY_KEY"))
-            elif path.endswith("/trips/assign"):
-                for f in ("booking_id", "driver_id", "vehicle_plate"):
-                    if not body.get(f):
-                        raise _HttpError(400, "bad_request",
-                                         f"assign requires {f}")
-                result = flow.assign_trip(
-                    tenant=tenant, booking_id=str(body["booking_id"]),
-                    driver_id=str(body["driver_id"]),
-                    vehicle_plate=str(body["vehicle_plate"]))
-            else:  # /api/ops/invoices/paid
-                for f in ("booking_id", "invoice_id"):
-                    if not body.get(f):
-                        raise _HttpError(400, "bad_request",
-                                         f"settle requires {f}")
-                result = flow.record_invoice_paid(
-                    tenant=tenant, booking_id=str(body["booking_id"]),
-                    invoice_id=str(body["invoice_id"]))
+            tenant_for_log = tenant
+            if path == "/api/ops/health":
+                result = {"status": "ok",
+                          "uptime_s": int(_time.time() - t0),
+                          "outbox": (outbox_store.outbox_stats()
+                                     if outbox_store is not None
+                                     else "in-memory (volatile)")}
+            elif path == "/api/ops/outbox/stats":
+                if outbox_store is None:
+                    raise _HttpError(503, "no_outbox_store",
+                                     "outbox is in-memory — nothing "
+                                     "durable to inspect")
+                result = outbox_store.outbox_stats()
+            elif path == "/api/ops/outbox/dead-letters":
+                if outbox_store is None:
+                    raise _HttpError(503, "no_outbox_store",
+                                     "outbox is in-memory — nothing "
+                                     "durable to inspect")
+                result = {"dead_letters": [
+                    {"event_id": r.event_id, "type": r.type,
+                     "tenant": r.tenant, "attempts": r.attempts,
+                     "last_error": r.last_error,
+                     "dead_lettered_at": r.dead_lettered_at.isoformat()}
+                    for r in outbox_store.dead_letters()]}
+            elif path == "/api/ops/outbox/requeue":
+                if outbox_store is None:
+                    raise _HttpError(503, "no_outbox_store",
+                                     "outbox is in-memory — nothing "
+                                     "durable to requeue")
+                body = read_body(environ)
+                event_id = str(body.get("event_id") or "")
+                if not event_id:
+                    raise _HttpError(400, "bad_request",
+                                     "requeue requires event_id")
+                if not outbox_store.requeue_event(event_id):
+                    raise _HttpError(404, "not_found",
+                                     f"no dead-lettered event {event_id!r}")
+                result = {"requeued": event_id}
+                emit({"kind": "outbox_requeue", "correlation_id": corr,
+                      "tenant": tenant, "event_id": event_id})
+            else:
+                body = read_body(environ)
+                if path.endswith("/quotes"):
+                    result = flow.request_quote(body, tenant=tenant,
+                                                market=market, rules=[])
+                elif path.endswith("/bookings"):
+                    result = flow.create_booking(
+                        body, tenant=tenant, market=market,
+                        idempotency_key=environ.get("HTTP_IDEMPOTENCY_KEY"))
+                elif path.endswith("/trips/assign"):
+                    for f in ("booking_id", "driver_id", "vehicle_plate"):
+                        if not body.get(f):
+                            raise _HttpError(400, "bad_request",
+                                             f"assign requires {f}")
+                    result = flow.assign_trip(
+                        tenant=tenant, booking_id=str(body["booking_id"]),
+                        driver_id=str(body["driver_id"]),
+                        vehicle_plate=str(body["vehicle_plate"]))
+                else:  # /api/ops/invoices/paid
+                    for f in ("booking_id", "invoice_id"):
+                        if not body.get(f):
+                            raise _HttpError(400, "bad_request",
+                                             f"settle requires {f}")
+                    result = flow.record_invoice_paid(
+                        tenant=tenant, booking_id=str(body["booking_id"]),
+                        invoice_id=str(body["invoice_id"]))
             status, payload = 200, result
+            emit({"kind": "request", "correlation_id": corr,
+                  "method": method, "path": path, "status": status,
+                  "tenant": tenant_for_log,
+                  "booking_id": (result or {}).get("booking_id"),
+                  "quote_id": (result or {}).get("quote_id")})
         except _HttpError as e:
             status, payload = e.status, {"error": {"code": e.code,
                                                    "message": e.message}}
+            emit({"kind": "request", "correlation_id": corr,
+                  "method": method, "path": path, "status": status,
+                  "tenant": tenant_for_log, "error": e.code})
         except (BridgeError, PartnerFlowError) as e:
             msg = str(e)
             conflict = ("already" in msg or "in-flight" in msg
@@ -175,9 +258,13 @@ def make_partner_app(*, flow: PartnerFlow,
                         or "only an assigned trip" in msg)
             status = 409 if conflict else 400
             payload = {"error": {"code": "refused", "message": msg}}
+            emit({"kind": "request", "correlation_id": corr,
+                  "method": method, "path": path, "status": status,
+                  "tenant": tenant_for_log, "error": "refused"})
         body_out = json.dumps(payload).encode()
         start_response(STATUS[status], [
             ("Content-Type", "application/json"),
+            ("X-Correlation-Id", corr),
             ("Content-Length", str(len(body_out)))])
         return [body_out]
 
