@@ -41,6 +41,7 @@ from .concierge_bridge import (
     map_service_request,
     validate_federation_claims,
 )
+from .jwks import FederationError, JwksVerifier, rs256_verify
 from .partner_api import (
     PartnerApiError,
     build_quote_response,
@@ -58,4 +59,5 @@ __all__ = [
     "PartnerApiError", "build_quote_response", "build_triage_response",
     "validate_booking_request", "validate_quote_request",
     "validate_triage_request",
+    "FederationError", "JwksVerifier", "rs256_verify",
 ]

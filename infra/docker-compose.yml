@@ -135,10 +135,15 @@ services:
     # Apache-2.0. One realm per tenant (report Ch. 5 §5.3.2).
     # Backed by livery-db (database `keycloak`) — replaces the default
     # dev-file H2 store, which must never hold production realms.
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     depends_on:
       livery-db:
         condition: service_healthy
+    volumes:
+      # Realm import: ./keycloak/realm-liveryos.json lands in
+      # /opt/keycloak/data/import and is applied on boot (idempotent:
+      # existing realms are left untouched by --import-realm).
+      - ./keycloak:/opt/keycloak/data/import:ro
     environment:
       KEYCLOAK_ADMIN: ${KC_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-changeme}
@@ -146,6 +151,8 @@ services:
       KC_DB_URL: jdbc:postgresql://livery-db:5432/keycloak
       KC_DB_USERNAME: postgres
       KC_DB_PASSWORD: ${PG_PASSWORD:-changeme}
+      # CE service-account secret, referenced by realm-liveryos.json
+      CE_CLIENT_SECRET: ${CE_CLIENT_SECRET:-changeme-ce-secret}
     ports:
       - "8080:8080"
 
