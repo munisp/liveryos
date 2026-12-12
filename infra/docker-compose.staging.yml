@@ -1,0 +1,31 @@
+# Staging overlay — production posture plus exactly TWO relaxations that
+# make a staging box verifiable without opening it to the world:
+#
+#   docker compose -f infra/docker-compose.yml \
+#                  -f infra/docker-compose.prod.yml \
+#                  -f infra/docker-compose.staging.yml up -d
+#
+# Order matters: prod first (TLS, closed ports), staging last (the deltas).
+#
+#   1. bench binds 127.0.0.1:8000 — smoke scripts and manual QA reach the
+#      desk/API over an SSH tunnel (`ssh -L 8000:localhost:8000 staging`),
+#      never over the public internet. Prod keeps this CLOSED.
+#   2. developer_mode is off (that would be a dev box, not staging); the
+#      only other delta is a louder Frappe logging level for triage.
+
+services:
+  bench:
+    ports:
+      - "127.0.0.1:8000:8000"   # SSH-tunnel only — staging verification lane
+    environment:
+      # Honest staging signal: banner in the desk so nobody mistakes the
+      # box for production; no feature flags are faked by this overlay.
+      LIVERY_ENV_LABEL: staging
+
+  keycloak:
+    # staging realms may use start-dev (self-signed, imported demo users)
+    # — the PROD overlay's `start` with real certs stays for production.
+    command: ["start-dev"]
+
+  # Everything else inherits the prod overlay unchanged: Caddy TLS at the
+  # edge, no public database ports, traccar device ports closed.

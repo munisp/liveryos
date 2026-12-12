@@ -20,6 +20,7 @@ const PRICES = {
     migration: {
       exportMinor: 0,      // free for pilot
       rateCardMinor: 0,
+      booksMinor: 0,
       trainingMinor: 0,
       hypercareMinor: 0,
     },
@@ -34,6 +35,7 @@ const PRICES = {
     migration: {
       exportMinor: 0,
       rateCardMinor: 0,
+      booksMinor: 0,
       trainingMinor: 0,
       hypercareMinor: 0,
     },
@@ -72,9 +74,12 @@ function setMarket(market) {
   if (isPT) {
     $("ptMigration").textContent = fmt(p.migration.exportMinor, p.currency);
     $("ptRate").textContent = fmt(p.migration.rateCardMinor, p.currency);
+    const books = $("ptBooks");
+    if (books) books.textContent = fmt(p.migration.booksMinor ?? 0, p.currency);
     $("ptTrain").textContent = fmt(p.migration.trainingMinor, p.currency);
     $("ptCare").textContent = fmt(p.migration.hypercareMinor, p.currency);
     const total = p.migration.exportMinor + p.migration.rateCardMinor
+                + (p.migration.booksMinor ?? 0)
                 + p.migration.trainingMinor + p.migration.hypercareMinor;
     $("ptTotal").textContent = fmt(total, p.currency);
   }
