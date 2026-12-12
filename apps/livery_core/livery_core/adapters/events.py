@@ -29,6 +29,8 @@ EVENT_TYPES = (
     "concierge.request_triaged",
     "voice.response_gated",
     "affiliate.statement_ready",
+    "incident.reported",
+    "partnerlead.submitted",
 )
 
 
@@ -104,6 +106,44 @@ def invoice_paid(tenant: str, *, payment_entry: str, sales_invoice: str = "",
         "payment_entry": payment_entry, "sales_invoice": sales_invoice,
         "paid_minor": paid_minor, "currency": currency, "mode_of_payment": mode,
     })
+
+
+def incident_reported(tenant: str, *, case_id: str, ride: str,
+                      reporter: str, status: str, description: str,
+                      booking_id: str = "",
+                      occurred_at: Optional[datetime] = None) -> Event:
+    """LO -> CE seam (Phase BF): a lost & found / incident case on the
+    supply side becomes a triaged case on the demand side. Deterministic
+    event id keyed on the case — a redelivery is a duplicate, never a
+    second CE case. PII fence: no passenger identity crosses; CE gets the
+    description and the refs, nothing more."""
+    from uuid import uuid5, NAMESPACE_URL
+    return Event(
+        "incident.reported", tenant, occurred_at or _now(),
+        {"case_id": case_id, "ride": ride, "booking_id": booking_id,
+         "reporter": reporter, "status": status,
+         "description": description},
+        event_id="evt_" + uuid5(
+            NAMESPACE_URL, f"liveryos:incident:{case_id}").hex[:24])
+
+
+def partnerlead_submitted(tenant: str, *, application_id: str,
+                          fleet_name: str, contact_name: str,
+                          phone: str = "", email: str = "",
+                          market: str = "", fleet_size: int = 0,
+                          notes: str = "",
+                          occurred_at: Optional[datetime] = None) -> Event:
+    """LO -> CE seam (Phase BF): a supply-fleet application lands in CE's
+    partner vetting queue (kind=partner). Deterministic event id keyed on
+    the application — resubmission absorbs, never duplicates."""
+    from uuid import uuid5, NAMESPACE_URL
+    return Event(
+        "partnerlead.submitted", tenant, occurred_at or _now(),
+        {"application_id": application_id, "fleet_name": fleet_name,
+         "contact_name": contact_name, "phone": phone, "email": email,
+         "market": market, "fleet_size": fleet_size, "notes": notes},
+        event_id="evt_" + uuid5(
+            NAMESPACE_URL, f"liveryos:partnerlead:{application_id}").hex[:24])
 
 
 def to_minor(amount, currency: str = "EUR") -> int:

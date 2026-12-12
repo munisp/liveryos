@@ -1,0 +1,6 @@
+{
+  "note": "LiveryOS outbox -> CE webhook (Phase BF: incident.reported -> CE case hook; topic in CE allowlist)",
+  "secret": "contract-test-webhook-secret",
+  "body": "{\"event_id\": \"evt_527d569e61a25d9e8b94d75b\", \"type\": \"incident.reported\", \"tenant\": \"lisboa_prime\", \"occurred_at\": \"2026-12-11T14:00:00+00:00\", \"payload\": {\"case_id\": \"lf_0042\", \"ride\": \"ride-0091\", \"booking_id\": \"bk_0001\", \"reporter\": \"driver\", \"status\": \"LOST\", \"description\": \"black leather wallet left in rear seat\"}}",
+  "signature": "sha256=fb59ab07b8b69ed65bfa4b334e893dbdce8f86cebc71110441cf0b23ace40b55"
+}

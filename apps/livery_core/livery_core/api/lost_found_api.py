@@ -74,7 +74,34 @@ def report_case(tenant: str, ride: str, reporter: str, status: str,
     }).insert(ignore_permissions=True)
     fr.logger("livery.lostfound").info(
         {"lostfound": "reported", "case": case.case_id, "status": status})
+    _notify_ce_incident(fr, case)
     return {"case_id": case.case_id, "created": True}
+
+
+def _notify_ce_incident(fr, case: LostFoundCase) -> None:
+    """Phase BF reverse seam: every incident case also crosses to CE as an
+    `incident.reported` outbox event so the demand side opens a triaged
+    case (CE dedupes on the deterministic event id). Honest degrade: if
+    the outbox is not wired the case still exists locally and the failure
+    is logged — the seam never blocks operations on the ground."""
+    try:
+        from ..adapters import frappe_outbox
+        from ..adapters.events import incident_reported
+        booking_id = ""
+        try:
+            rows = fr.get_all("Livery Ride", filters={"name": case.ride},
+                              pluck="livery_booking_id", limit=1)
+            booking_id = rows[0] if rows else ""
+        except Exception:
+            booking_id = ""
+        frappe_outbox.emit(incident_reported(
+            case.tenant, case_id=case.case_id, ride=case.ride,
+            reporter=case.reporter, status=case.status,
+            description=case.description, booking_id=booking_id,
+            occurred_at=case.reported_at), fr=fr)
+    except Exception as e:  # noqa: BLE001 — degrade, never block the case
+        fr.logger("livery.lostfound").error(
+            {"outbox_emit_failed": str(e), "event_type": "incident.reported"})
 
 
 def ride_cases(ride: str, *, fr=None) -> list:

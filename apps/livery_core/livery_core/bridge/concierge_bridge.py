@@ -19,12 +19,16 @@ class ServiceRequestError(BridgeError):
     pass
 
 
-# CE needs to see what happens to the bookings it farms in.
+# CE needs to see what happens to the bookings it farms in — plus the
+# Phase BF reverse seam: incidents become CE cases, fleet applications
+# become CE partner leads.
 CE_EVENT_TOPICS = (
     "booking.created",
     "trip.assigned",
     "trip.status_changed",
     "invoice.paid",
+    "incident.reported",
+    "partnerlead.submitted",
 )
 
 # Least-privilege scopes for each onboarding direction.

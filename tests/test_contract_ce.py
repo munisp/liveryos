@@ -18,7 +18,16 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "livery_core"))
 
+from livery_core.adapters.events import (  # noqa: E402
+    incident_reported,
+    partnerlead_submitted,
+)
 from livery_core.adapters.outbox import OutboxRow, webhook_deliver  # noqa: E402
+
+
+def _row(ev) -> OutboxRow:
+    return OutboxRow(event_id=ev.event_id, type=ev.type, tenant=ev.tenant,
+                     payload=ev.payload, occurred_at=ev.occurred_at)
 from livery_core.bridge.partner_api import (  # noqa: E402
     PartnerApiError,
     build_quote_response,
@@ -62,6 +71,22 @@ def test_webhook_signatures_recompute_from_outbox():
                                  tzinfo=timezone.utc),
             payload={"invoice_id": "inv_0007", "amount_minor": 1850000,
                      "currency": "NGN"}),
+        # Phase BF reverse seam — built from the REAL factories so a
+        # payload-shape drift breaks this repo's CI before CE's.
+        "webhook_incident_reported.json": _row(incident_reported(
+            "lisboa_prime", case_id="lf_0042", ride="ride-0091",
+            reporter="driver", status="LOST",
+            description="black leather wallet left in rear seat",
+            booking_id="bk_0001",
+            occurred_at=datetime(2026, 12, 11, 14, 0, 0,
+                                 tzinfo=timezone.utc))),
+        "webhook_partnerlead_submitted.json": _row(partnerlead_submitted(
+            "lagos_vip", application_id="pfa_000000000001",
+            fleet_name="Lagos Executive Rides", contact_name="Adaeze Okafor",
+            phone="+2348012345678", email="", market="NG", fleet_size=12,
+            notes="airport corridor focus",
+            occurred_at=datetime(2026, 12, 11, 14, 30, 0,
+                                 tzinfo=timezone.utc))),
     }
     for name, row in rows.items():
         f = fixture(name)

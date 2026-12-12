@@ -1,0 +1,6 @@
+{
+  "note": "LiveryOS outbox -> CE webhook (Phase BF: partnerlead.submitted -> CE partner lead hook; topic in CE allowlist)",
+  "secret": "contract-test-webhook-secret",
+  "body": "{\"event_id\": \"evt_5e4239914b3258b38adc2f94\", \"type\": \"partnerlead.submitted\", \"tenant\": \"lagos_vip\", \"occurred_at\": \"2026-12-11T14:30:00+00:00\", \"payload\": {\"application_id\": \"pfa_000000000001\", \"fleet_name\": \"Lagos Executive Rides\", \"contact_name\": \"Adaeze Okafor\", \"phone\": \"+2348012345678\", \"email\": \"\", \"market\": \"NG\", \"fleet_size\": 12, \"notes\": \"airport corridor focus\"}}",
+  "signature": "sha256=3946d65fc9b04c1f52fb32d64433d8b72a2f65b64826c1078f20696feeaa99a4"
+}
