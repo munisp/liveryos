@@ -98,6 +98,17 @@ for vol in bench-sites seam-data traccar-data caddy-data caddy-config chatwoot-d
         }
 done
 
+# TigerBeetle ledger of record (tb-data): the data file MUST be quiescent
+# before archiving — stop the service, copy, restart. A live tar of an
+# active TigerBeetle data file can be inconsistent; we do not fake that.
+echo "  -> tb-data (ledger of record; quiescing first)"
+docker compose $COMPOSE_FILES stop tigerbeetle >/dev/null 2>&1 || true
+docker run --rm -v "liveryos_tb-data:/src" -v "$DEST:/out" alpine \
+    tar czf "/out/tb-data.tar.gz" -C /src . 2>/dev/null || {
+        echo "WARN: could not archive volume tb-data (may not exist on this host)"
+    }
+docker compose $COMPOSE_FILES start tigerbeetle >/dev/null 2>&1 || true
+
 # Optional / rebuildable volumes (large; skip if disk-constrained)
 for vol in valhalla-tiles nominatim-data longcat-models voice-profiles; do
     echo "  -> $vol (optional)"

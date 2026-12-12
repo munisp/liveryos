@@ -77,8 +77,12 @@ def test_cilium_workers_do_not_claim_absent_services():
                if d.get("metadata", {}).get("name") == "allow-saga-workers"]
     assert len(workers) == 1
     apps = _egress_apps(workers[0])
-    for svc in ("kafka", "temporal", "tigerbeetle"):
+    for svc in ("kafka", "temporal"):
         assert svc not in apps, f"allow-saga-workers must not claim {svc} egress (no such service in LO)"
+    # TigerBeetle is ADOPTED (docs/deferred-register.md): the ledger of
+    # record runs as a compose service and workers MUST have egress to it.
+    assert "tigerbeetle" in apps, \
+        "allow-saga-workers must have tigerbeetle egress (ledger of record)"
 
 
 def test_cilium_partner_edge_does_not_claim_kafka():
@@ -102,8 +106,10 @@ def test_datastores_policy_only_covers_real_services():
             values.update(expr.get("values", []))
     real_services = _compose_services()
     # Map Cilium app labels to compose service names that provide them.
-    # postgres is served by livery-db; redis is its own service.
-    label_to_service = {"postgres": "livery-db", "redis": "redis"}
+    # postgres is served by livery-db; redis and tigerbeetle are their
+    # own services.
+    label_to_service = {"postgres": "livery-db", "redis": "redis",
+                        "tigerbeetle": "tigerbeetle"}
     for svc in values:
         mapped = label_to_service.get(svc, svc)
         assert mapped in real_services, (

@@ -24,7 +24,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .tigerbeetle import (ACCOUNTS, LedgerAdapter, linked_transfers)
+from .tigerbeetle import (ACCOUNTS, LedgerAdapter, account_id_for,
+                          linked_transfers)
 
 
 class SagaError(RuntimeError):
@@ -106,11 +107,13 @@ class PaymentSaga:
 
     def capture(self) -> str:
         self._require_state(SagaState.AUTHORIZED)
-        legs = [(ACCOUNTS["rider_payable"], ACCOUNTS["operator_receivable"],
+        acct = lambda name: account_id_for(ACCOUNTS[name],  # noqa: E731
+                                           self.ctx.currency)
+        legs = [(acct("rider_payable"), acct("operator_receivable"),
                  self.ctx.fare_minor - self.ctx.commission_minor)]
         if self.ctx.commission_minor > 0:
-            legs.append((ACCOUNTS["rider_payable"],
-                         ACCOUNTS["platform_revenue"],
+            legs.append((acct("rider_payable"),
+                         acct("platform_revenue"),
                          self.ctx.commission_minor))
         chain = linked_transfers(self.ctx.saga_id, "capture",
                                  tuple(legs), self.ctx.currency)
@@ -167,12 +170,14 @@ class PaymentSaga:
             try:
                 if action == "void_capture":
                     # Refund: exact reverse chain, deterministic ids.
-                    legs = [(ACCOUNTS["operator_receivable"],
-                             ACCOUNTS["rider_payable"],
+                    acct = lambda name: account_id_for(  # noqa: E731
+                        ACCOUNTS[name], self.ctx.currency)
+                    legs = [(acct("operator_receivable"),
+                             acct("rider_payable"),
                              self.ctx.fare_minor - self.ctx.commission_minor)]
                     if self.ctx.commission_minor > 0:
-                        legs.append((ACCOUNTS["platform_revenue"],
-                                     ACCOUNTS["rider_payable"],
+                        legs.append((acct("platform_revenue"),
+                                     acct("rider_payable"),
                                      self.ctx.commission_minor))
                     chain = linked_transfers(self.ctx.saga_id,
                                              "void_capture",

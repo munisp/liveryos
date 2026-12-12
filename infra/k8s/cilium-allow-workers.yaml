@@ -1,8 +1,10 @@
 # Saga workers (Temporal workers + Kafka consumers executing the funds
 # flow): NO ingress at all — workers are pull-based, nothing may connect
 # to them. Egress only to the middleware they consume plus TigerBeetle.
-# NOTE: temporal/kafka/tigerbeetle egress rules are COMMENTED OUT because
+# NOTE: temporal/kafka egress rules are COMMENTED OUT because
 # LiveryOS has no such services or client code. See docs/deferred-register.md.
+# TigerBeetle egress is ACTIVE (ledger of record, compose service
+# `tigerbeetle`, port 3000) — see docs/deferred-register.md (ADOPTED).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -25,12 +27,12 @@ spec:
     #     - matchLabels: {app: kafka}
     #   toPorts:
     #     - ports: [{port: "9092", protocol: TCP}]
-    # TigerBeetle egress deferred: no tigerbeetle service or client code in LiveryOS.
-    # See docs/deferred-register.md for un-defer trigger.
-    # - toEndpoints:
-    #     - matchLabels: {app: tigerbeetle}
-    #   toPorts:
-    #     - ports: [{port: "3000", protocol: TCP}]
+    # TigerBeetle egress ACTIVE: funds/saga workers post double-entry
+    # transfers to the ledger of record (funds/tb_transport.py).
+    - toEndpoints:
+        - matchLabels: {app: tigerbeetle}
+      toPorts:
+        - ports: [{port: "3000", protocol: TCP}]
     - toEndpoints:
         - matchLabels: {app: postgres}
       toPorts:
@@ -42,8 +44,8 @@ spec:
 ---
 # Datastores accept connections ONLY from the tiers that use them.
 # Postgres is never reachable from a partner-facing pod directly.
-# NOTE: only postgres and redis are real datastores in LiveryOS; kafka and
-# tigerbeetle are deferred. See docs/deferred-register.md.
+# NOTE: postgres, redis and tigerbeetle are the real datastores in
+# LiveryOS; kafka is deferred. See docs/deferred-register.md.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -54,7 +56,7 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: [postgres, redis]
+        values: [postgres, redis, tigerbeetle]
   ingress:
     - fromEndpoints:
         - matchLabels:

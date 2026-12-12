@@ -17,6 +17,7 @@
 | **Chatwoot** | Postgres (`livery-db`) — `chatwoot` | No | `pg_dump -Fc` | `livery-pg-data` |
 | **Metabase** | Postgres (`metabase-db`) | No | `pg_dump -Fc` | `metabase-db-data` |
 | **Redis** | In-memory + AOF (optional) | **Yes** | Ephemeral-only by design | `redis-data` |
+| **TigerBeetle ledger** | TigerBeetle data file (`0_0.tigerbeetle`) | **No** | `tar` of volume **with the tigerbeetle service stopped** (the data file must be quiescent — a live copy can be inconsistent); ledger of record, losing it means rebuilding balances from Postgres projections + reconciliation | `tb-data` |
 | **Bench sites / private files** | Frappe sites dir | No | `tar` of volume | `bench-sites` |
 | **Partner seam (SQLite)** | `seam.db` (quotes, bookings, idem, outbox) | No | `cp` of file | `seam-data` |
 | **Traccar config** | XML + props | No | `tar` of volume | `traccar-data` |
@@ -195,7 +196,7 @@ docker compose start partner-api
 `mariadb`, `livery-db`, `redis`, `bench`, `valhalla`, `nominatim`, `traccar`, `centrifugo`, `keycloak`, `partner-api`, `chatwoot`, `livekit`, `longcat-tts` (gpu profile), `metabase`, `metabase-db`, `caddy`
 
 **Volumes**:
-`mariadb-data`, `seam-data`, `livery-pg-data`, `redis-data`, `bench-sites`, `valhalla-tiles`, `nominatim-data`, `traccar-data`, `metabase-db-data`, `longcat-models`, `voice-profiles`, `chatwoot-data`, `caddy-data`, `caddy-config`
+`mariadb-data`, `seam-data`, `livery-pg-data`, `redis-data`, `tb-data`, `bench-sites`, `valhalla-tiles`, `nominatim-data`, `traccar-data`, `metabase-db-data`, `longcat-models`, `voice-profiles`, `chatwoot-data`, `caddy-data`, `caddy-config`
 
 **Databases in `livery-db`**:
 `livery_core`, `keycloak`, `traccar`, `chatwoot`

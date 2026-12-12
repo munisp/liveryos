@@ -22,8 +22,11 @@ Middleware wiring (durable execution in production):
 """
 
 from .tigerbeetle import (Account, LedgerAdapter, LedgerError,
-                          NotWiredLedgerError, Transfer, linked_transfers,
-                          transfer_id_for)
+                          NotWiredLedgerError, Transfer, account_id_for,
+                          linked_transfers, transfer_id_for)
+from .tb_transport import (TransportConfigError, tb_addresses,
+                           tb_cluster_id, build_production_transport,
+                           bootstrap_platform_accounts)
 from .saga import (PaymentSaga, SagaContext, SagaError, SagaState,
                    SAGA_STEPS)
 from .reconciliation import (Reconciler, Discrepancy, Statement,
@@ -49,7 +52,9 @@ from .fraud_gate import (
 
 __all__ = [
     "Account", "LedgerAdapter", "LedgerError", "NotWiredLedgerError",
-    "Transfer", "linked_transfers", "transfer_id_for",
+    "Transfer", "account_id_for", "linked_transfers", "transfer_id_for",
+    "TransportConfigError", "tb_addresses", "tb_cluster_id",
+    "build_production_transport", "bootstrap_platform_accounts",
     "PaymentSaga", "SagaContext", "SagaError", "SagaState", "SAGA_STEPS",
     "Reconciler", "Discrepancy", "Statement", "ReconciliationError",
     "IdempotencyGuard", "IdempotencyError",

@@ -56,12 +56,31 @@ services:
     volumes:
       - redis-data:/data
 
+  tigerbeetle:
+    image: ghcr.io/tigerbeetle/tigerbeetle:0.16.40
+    # The ledger of record for the funds layer (Master Spec §11 equivalent
+    # on LO): double-entry transfers, integer minor units, one ledger per
+    # currency, ids deterministic so retries deduplicate. Activated per
+    # docs/deferred-register.md (TigerBeetle -> ADOPTED).
+    # Postgres projections in livery-db remain as the READ mirror; the
+    # reconciler (funds/reconciliation.py) diffs the two and reports —
+    # it never auto-corrects money.
+    command: ["start", "--addresses=0.0.0.0:3000", "--development", "/data/0_0.tigerbeetle"]
+    volumes:
+      - tb-data:/data
+    # No HTTP healthcheck: TigerBeetle speaks its binary wire protocol, not
+    # HTTP. Readiness is proven by the client handshake at funds-layer boot.
+    ports:
+      - "127.0.0.1:3000:3000"
+
   bench:
     image: frappe/erpnext:v15
     depends_on:
       mariadb:
         condition: service_healthy
       redis:
+        condition: service_started
+      tigerbeetle:
         condition: service_started
     environment:
       DB_HOST: mariadb
@@ -71,6 +90,9 @@ services:
       # Internal service URLs — the bench never calls public internet for these
       LIVERY_VALHALLA_URL: http://valhalla:8002
       LIVERY_NOMINATIM_URL: http://nominatim:8080
+      # TigerBeetle ledger of record (funds/tb_transport.py reads these)
+      LIVERY_TB_ADDRESSES: tigerbeetle:3000
+      LIVERY_TB_CLUSTER_ID: "0"
       LIVERY_TRACCAR_URL: http://traccar:8082
       LIVERY_CENTRIFUGO_URL: http://centrifugo:8000
       LIVERY_KEYCLOAK_URL: http://keycloak:8080
@@ -292,6 +314,7 @@ volumes:
   seam-data:
   livery-pg-data:
   redis-data:
+  tb-data:
   bench-sites:
   valhalla-tiles:
   nominatim-data:

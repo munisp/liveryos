@@ -95,7 +95,7 @@ docker rm "livery-restore-maria-$$" >/dev/null
 
 echo "== verify: volume archives =="
 # Critical volumes
-for archive in bench-sites seam-data traccar-data caddy-data caddy-config chatwoot-data; do
+for archive in bench-sites seam-data traccar-data caddy-data caddy-config chatwoot-data tb-data; do
     FILE="$BACKUP_DIR/${archive}.tar.gz"
     if [ -f "$FILE" ]; then
         echo "  OK ${archive}.tar.gz ($(stat -c%s "$FILE" 2>/dev/null || echo "?") bytes)"

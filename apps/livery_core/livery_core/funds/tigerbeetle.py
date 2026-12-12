@@ -41,6 +41,27 @@ ACCOUNTS = {
     "refund_reserve": 4001,
 }
 
+# TigerBeetle account ids are GLOBALLY unique across ledgers — ledger is
+# a field, not a namespace. Posting NGN against the EUR account id would
+# mix currencies inside one account, which this platform forbids. Every
+# currency therefore gets its own id range: base + (ledger-1)*OFFSET.
+LEDGER_OFFSET = 10000
+
+
+def account_id_for(base: int, currency: str) -> int:
+    """Ledger-namespaced account id for a canonical base account.
+
+    EUR ids equal the base (1001, 2001, ...) for backwards
+    compatibility; NGN ids live at base + 10000. A transfer can only
+    reference ids inside its own ledger's range, so the currency
+    discipline is enforced by construction, not by convention."""
+    if currency not in LEDGERS:
+        raise LedgerError(f"no ledger for currency {currency!r}")
+    if base <= 0 or base >= LEDGER_OFFSET:
+        raise LedgerError(f"base account id {base} out of range "
+                          f"(1..{LEDGER_OFFSET - 1})")
+    return base + (LEDGERS[currency] - 1) * LEDGER_OFFSET
+
 
 @dataclass(frozen=True)
 class Account:
@@ -122,6 +143,15 @@ class LedgerAdapter:
         if len(ledgers) != 1:
             raise LedgerError("cross-currency chains are refused — "
                               "currencies are never blended")
+        ledger = next(iter(ledgers))
+        for t in transfers:
+            for account in (t.debit_account, t.credit_account):
+                if not (account_id_for(1, ledger) <= account
+                        < account_id_for(1, ledger) + LEDGER_OFFSET):
+                    raise LedgerError(
+                        f"account {account} is outside the {ledger} "
+                        f"ledger's id range — refusing a cross-ledger "
+                        f"posting (currencies are never blended)")
         request = {"operation": "create_transfers",
                    "transfers": [{
                        "id": t.transfer_id,
