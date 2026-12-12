@@ -1,6 +1,8 @@
 # Web tier (Frappe/gunicorn + booking widget API):
 #   ingress  <- ingress controller only, L7 HTTP restricted to API paths
-#   egress   -> postgres, redis, kafka, keycloak (explicit identities)
+#   egress   -> postgres, redis, keycloak (explicit identities)
+# NOTE: kafka egress deferred — no kafka service in LiveryOS.
+# See docs/deferred-register.md.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -32,10 +34,12 @@ spec:
         - matchLabels: {app: redis}
       toPorts:
         - ports: [{port: "6379", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels: {app: kafka}
-      toPorts:
-        - ports: [{port: "9092", protocol: TCP}]
+    # Kafka egress deferred: no kafka service in LiveryOS compose or code.
+    # See docs/deferred-register.md for un-defer trigger.
+    # - toEndpoints:
+    #     - matchLabels: {app: kafka}
+    #   toPorts:
+    #     - ports: [{port: "9092", protocol: TCP}]
     - toEndpoints:
         - matchLabels: {app: keycloak}
       toPorts:

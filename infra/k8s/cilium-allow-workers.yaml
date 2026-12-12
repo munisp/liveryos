@@ -1,6 +1,8 @@
 # Saga workers (Temporal workers + Kafka consumers executing the funds
 # flow): NO ingress at all — workers are pull-based, nothing may connect
 # to them. Egress only to the middleware they consume plus TigerBeetle.
+# NOTE: temporal/kafka/tigerbeetle egress rules are COMMENTED OUT because
+# LiveryOS has no such services or client code. See docs/deferred-register.md.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -11,18 +13,24 @@ spec:
     matchLabels:
       app: livery-saga-worker
   egress:
-    - toEndpoints:
-        - matchLabels: {app: temporal}
-      toPorts:
-        - ports: [{port: "7233", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels: {app: kafka}
-      toPorts:
-        - ports: [{port: "9092", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels: {app: tigerbeetle}
-      toPorts:
-        - ports: [{port: "3000", protocol: TCP}]
+    # Temporal egress deferred: no temporal service or worker code in LiveryOS.
+    # See docs/deferred-register.md for un-defer trigger.
+    # - toEndpoints:
+    #     - matchLabels: {app: temporal}
+    #   toPorts:
+    #     - ports: [{port: "7233", protocol: TCP}]
+    # Kafka egress deferred: no kafka service or client code in LiveryOS.
+    # See docs/deferred-register.md for un-defer trigger.
+    # - toEndpoints:
+    #     - matchLabels: {app: kafka}
+    #   toPorts:
+    #     - ports: [{port: "9092", protocol: TCP}]
+    # TigerBeetle egress deferred: no tigerbeetle service or client code in LiveryOS.
+    # See docs/deferred-register.md for un-defer trigger.
+    # - toEndpoints:
+    #     - matchLabels: {app: tigerbeetle}
+    #   toPorts:
+    #     - ports: [{port: "3000", protocol: TCP}]
     - toEndpoints:
         - matchLabels: {app: postgres}
       toPorts:
@@ -34,6 +42,8 @@ spec:
 ---
 # Datastores accept connections ONLY from the tiers that use them.
 # Postgres is never reachable from a partner-facing pod directly.
+# NOTE: only postgres and redis are real datastores in LiveryOS; kafka and
+# tigerbeetle are deferred. See docs/deferred-register.md.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -44,7 +54,7 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: [postgres, redis, kafka, tigerbeetle]
+        values: [postgres, redis]
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -59,8 +69,9 @@ spec:
   # initiate nothing (DNS covered by the namespace-wide policy).
 ---
 # Partner edge (concierge-engine farm-in/farm-out API): the ONLY surface
-# external partners reach. It can talk to web for quotes/bookings and to
-# Kafka for event publish — and to NOTHING else (no DB, no TigerBeetle).
+# external partners reach. It can talk to web for quotes/bookings.
+# NOTE: kafka egress removed — no kafka service in LiveryOS.
+# See docs/deferred-register.md.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -80,7 +91,3 @@ spec:
         - matchLabels: {app: livery-web}
       toPorts:
         - ports: [{port: "8000", protocol: TCP}]
-    - toEndpoints:
-        - matchLabels: {app: kafka}
-      toPorts:
-        - ports: [{port: "9092", protocol: TCP}]
