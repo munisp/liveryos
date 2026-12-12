@@ -92,5 +92,6 @@ bash scripts/new-tenant.sh acme PT ops@acme.example     # provision a tenant sit
 - `migration/reconcile.py` — nightly parallel-run reconciliation: per-booking match by external_id, classification (`missing_in_livery` / `missing_in_ga` — explained native bookings / exact `money_mismatch` / `status_mismatch`), and `cutover_gate()` — 7 consecutive clean nights as the go/no-go, with blocking evidence attached.
 - `adapters/outbox.py` — event outbox dispatcher: at-least-once delivery (subscribers dedupe on `event_id`), exponential backoff capped at 300s, dead-letter after 8 attempts (an operator queue, never silent loss), HMAC-signed webhook delivery. Completes the Phase 2 emit seam.
 - `docs/phase4/cutover-runbook.md` — the executable T-90 → T+30 runbook: every step names its artifact and pass criterion, with STOP conditions and four rollback triggers.
+- `docs/ga-feature-coverage.md` — GENERATED traceability matrix (Phase 91): every GroundAlliance feature area → evidence paths verified to exist; a deleted module turns the suite red instead of letting the parity claim rot. Regenerate with `scripts/ga_feature_coverage.py`.
 
 CI: `.github/workflows/ci.yml` — pytest + compose/JSON/shell/dashboard-manifest validation + PWA/widget/portal JS syntax and manifest checks.

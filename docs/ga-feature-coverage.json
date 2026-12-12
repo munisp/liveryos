@@ -1,0 +1,306 @@
+{
+  "covered": 27,
+  "rows": [
+    {
+      "covered": true,
+      "evidence": [
+        "apps/booking_widget",
+        "apps/livery_core/livery_core/widget"
+      ],
+      "feature": "Online reservations & booking widget",
+      "ga_reference": "GA white-label booking widget / web reservations",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/corporate_portal",
+        "apps/livery_core/livery_core/api/corporate_api.py",
+        "apps/livery_core/livery_core/widget/corporate.py"
+      ],
+      "feature": "Corporate accounts & portal (PO policy, budgets, approvals)",
+      "ga_reference": "GA corporate console / account billing",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/passenger_pwa",
+        "apps/passenger_flutter",
+        "apps/livery_core/livery_core/api/passenger_api.py"
+      ],
+      "feature": "Passenger app (PWA offline-first + native iOS/Android)",
+      "ga_reference": "GA passenger app",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/driver_pwa",
+        "apps/driver_flutter"
+      ],
+      "feature": "Driver/chauffeur app (PWA + native)",
+      "ga_reference": "GA driver app",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/dispatch/board.py"
+      ],
+      "feature": "Dispatch console & assignment engine",
+      "ga_reference": "GA dispatch grid / chauffeur assignment",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/rate_engine/engine.py",
+        "apps/livery_core/livery_core/rate_engine/promos.py"
+      ],
+      "feature": "Rate & pricing engine (zones, classes, time rules, promos)",
+      "ga_reference": "GA rate manager / price quotes; parity gate \u226595% replay",
+      "missing_paths": [],
+      "notes": "parity_replay() harness is the cutover Gate-3 acceptance test"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/flights/tracker.py"
+      ],
+      "feature": "Flight tracking with auto-adjust + lock window",
+      "ga_reference": "GA flight-aware pickup adjustment",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/telephony/masking.py",
+        "apps/livery_core/livery_core/adapters/telephony/livekit_token.py"
+      ],
+      "feature": "Masked calling (rider\u2194chauffeur number privacy)",
+      "ga_reference": "GA $30/mo masked-calling add-on \u2014 parity built-in",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/telephony/pipecat_bot.py",
+        "services/longcat_tts_server.py"
+      ],
+      "feature": "Voice bots / after-hours concierge",
+      "ga_reference": "GA answering-service workflows",
+      "missing_paths": [],
+      "notes": "bot discloses itself; never fakes a human"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/telephony/notify.py",
+        "apps/livery_core/livery_core/adapters/telephony/whatsapp.py"
+      ],
+      "feature": "Notifications (WhatsApp/SMS/voice, market-aware)",
+      "ga_reference": "GA passenger notifications",
+      "missing_paths": [],
+      "notes": "NG = WhatsApp-first, PT = SMS-first; queued to outbox, never claimed sent"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/payments/gateway.py",
+        "apps/livery_core/livery_core/adapters/payments/intent.py",
+        "apps/livery_core/livery_core/adapters/payments/mbway.py",
+        "apps/livery_core/livery_core/adapters/payments/posting.py"
+      ],
+      "feature": "Payments: pre-auth/capture, EUR + NGN rails",
+      "ga_reference": "GA payments (EBizCharge-parity posting + commission automation)",
+      "missing_paths": [],
+      "notes": "TigerBeetle ledger of record; integer minor units; currencies never blended"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/api/instant_payout_api.py"
+      ],
+      "feature": "Instant chauffeur payout",
+      "ga_reference": "GA driver payout workflows",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/affiliates/engine.py",
+        "apps/livery_core/livery_core/affiliates/gres.py",
+        "apps/livery_core/livery_core/affiliates/statements.py"
+      ],
+      "feature": "Affiliate network: farm-in/out, splits, GRES mapping, statements",
+      "ga_reference": "GA GNet / affiliate farm-in-farm-out",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/billing_events.py"
+      ],
+      "feature": "Invoicing & billing events",
+      "ga_reference": "GA invoicing / billing",
+      "missing_paths": [],
+      "notes": "ERPNext CRM\u2192Quotation\u2192Sales Order\u2192Sales Invoice\u2192Payment Entry chain"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/dispatch/extras.py",
+        "apps/livery_core/livery_core/api/extras_api.py"
+      ],
+      "feature": "Extras & upsell at booking",
+      "ga_reference": "GA extras / meet-and-greet add-ons",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/dispatch/lost_found.py",
+        "apps/livery_core/livery_core/api/lost_found_api.py"
+      ],
+      "feature": "Lost & found",
+      "ga_reference": "GA lost-and-found tracking",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/review/queue.py",
+        "apps/review_console"
+      ],
+      "feature": "Customer reviews & moderation",
+      "ga_reference": "GA passenger feedback",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "bi/dashboards",
+        "bi/sql"
+      ],
+      "feature": "BI / management reports",
+      "ga_reference": "GA reporting suite",
+      "missing_paths": [],
+      "notes": "Metabase read-replica only \u2014 never writes the OLTP path"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/kyc/engine.py",
+        "apps/livery_core/livery_core/kyc/kyb.py",
+        "apps/livery_core/livery_core/kyc/liveness.py",
+        "apps/livery_core/livery_core/kyc/docfraud.py"
+      ],
+      "feature": "KYC/KYB & chauffeur compliance",
+      "ga_reference": "GA chauffeur/document compliance",
+      "missing_paths": [],
+      "notes": "engine provenance required on every result; unwired \u2192 manual review"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/funds",
+        "apps/livery_core/livery_core/onboarding"
+      ],
+      "feature": "Dual-market operation (PT EUR / NG NGN)",
+      "ga_reference": "GA single-market operation \u2014 LiveryOS superset",
+      "missing_paths": [],
+      "notes": "one ledger per currency; cross-ledger postings structurally refused"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/adapters/transition/ga_adapter.py",
+        "apps/livery_core/livery_core/migration"
+      ],
+      "feature": "GA transition bridge (CSV import / API gated)",
+      "ga_reference": "GA itself \u2014 migration off GA",
+      "missing_paths": [],
+      "notes": "ApiSource raises NotConfigured until Gate 1 delivers documented API"
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/api/contract.py",
+        "apps/livery_core/livery_core/api/partner_sync_api.py",
+        "apps/livery_core/livery_core/api/partner_lead_api.py"
+      ],
+      "feature": "Public API, partner sync & lead intake",
+      "ga_reference": "GA API / affiliate integrations",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/search/engine.py"
+      ],
+      "feature": "Search & availability",
+      "ga_reference": "GA booking search",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/geo/zones.py",
+        "apps/livery_core/livery_core/geo/tracks.py"
+      ],
+      "feature": "Service-area geo (zones, tracks)",
+      "ga_reference": "GA service areas / geo-fencing",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/api/chatwoot_api.py",
+        "apps/livery_core/livery_core/adapters/telephony/chatwoot.py"
+      ],
+      "feature": "Support inbox (Chatwoot omnichannel)",
+      "ga_reference": "GA customer support tooling",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/livery_core/livery_core/api/document_api.py",
+        "apps/livery_core/livery_core/api/statement_api.py"
+      ],
+      "feature": "Documents & statements",
+      "ga_reference": "GA client documents / account statements",
+      "missing_paths": [],
+      "notes": ""
+    },
+    {
+      "covered": true,
+      "evidence": [
+        "apps/pricing_page"
+      ],
+      "feature": "Public pricing page",
+      "ga_reference": "GA rate display for prospects",
+      "missing_paths": [],
+      "notes": ""
+    }
+  ],
+  "total_features": 27,
+  "uncovered": []
+}
