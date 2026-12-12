@@ -260,6 +260,28 @@ matches the day's expected activity
 - [ ] `delta_summary(batches)` shows no unexplained changed rows (money drift
 on historical rows = stop, investigate)
 
+### Phase 3b — Load staged bookings into ERPNext (D-1, after final delta)
+
+Staging is not the end state — `load_batch()` materializes every staged
+reservation as a real Livery Ride (+ draft Sales Order for priced rows),
+walking each ride to its GA status through the legal transition graph:
+
+```bash
+python3 scripts/ga_migrate.py ga_final_export.csv acme_lisboa EUR LIV-SVC-001
+# or on bench:
+bench --site acme-lisboa execute livery_core.migration.cli:main \
+  --kwargs '{"csv": "ga_final_export.csv", "tenant": "acme_lisboa",
+             "tenant_currency": "EUR", "service_item": "LIV-SVC-001"}'
+```
+
+- [ ] `load.created + load.skipped_existing == batch.imported` — every
+staged row accounted for
+- [ ] `load.clean == true` — any `errors[]` row is investigated (currency
+mismatch = wrong tenant mapping, never a conversion)
+- [ ] Spot-check 5 rides in the desk: status matches GA, `quoted_minor`
+matches the export to the penny, `direction == "migration"`
+- [ ] Re-run `ga_migrate.py` — must produce `created: 0` (idempotent)
+
 ### Phase 4 — Cutover (D0, 02:00–04:00 tenant-local)
 
 - [ ] Booking channels (widget, corporate API, CE farm-in seam) pointed at
