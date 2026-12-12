@@ -77,8 +77,8 @@ def import_affiliates(rows: list[dict], *, tenant: str, market: str,
     company/name, code/ref/supplier_code, email, phone,
     direction, split_pct/split, currency."""
     if fr is None:
-        import frappe  # type: ignore
-        fr = frappe
+        from ..bench_compat import bench
+        fr = bench()
     market = market.upper()
     report = SupplyReport(tenant=tenant)
     for i, row in enumerate(rows, start=2):  # row 1 = header
