@@ -125,7 +125,12 @@ print(batch3.new, batch3.changed)
 
 ### Step 2e — Parallel-run reconciliation (7 nights)
 
+The LiveryOS side of the comparison comes from `rides_as_canonical()` —
+loaded Livery Ride docs projected back to CanonicalBookings, so both sides
+of the reconcile are the same shape with the same penny-exact money rules:
+
 ```python
+from livery_core.migration.project import rides_as_canonical
 from livery_core.migration.reconcile import reconcile_bookings
 from livery_core.adapters.transition.ga_adapter import CsvExportSource
 from datetime import date, timedelta
