@@ -290,3 +290,21 @@ def gateway_for_currency(currency: str, *, stripe: Optional[StripeGateway] = Non
             raise NotConfiguredError("no Paystack gateway configured for NGN")
         return paystack
     raise CurrencyFenceError(f"unsupported platform currency {currency!r}")
+
+
+def gateway_for_method(currency: str, method: str, *,
+                       stripe: Optional[StripeGateway] = None,
+                       paystack: Optional[PaystackGateway] = None,
+                       mbway=None) -> PaymentGateway:
+    """Route by currency AND rider-chosen method. Currency is still truth;
+    method only selects within the currency's rail. MB WAY is EUR-only and
+    requires an explicitly configured MBWayGateway."""
+    cur = (currency or "").upper()
+    if method == "mbway":
+        if cur != "EUR":
+            raise CurrencyFenceError(
+                f"mbway is EUR-only; {cur!r} rides never route to it")
+        if mbway is None:
+            raise NotConfiguredError("no MBWay gateway configured for EUR")
+        return mbway
+    return gateway_for_currency(cur, stripe=stripe, paystack=paystack)
