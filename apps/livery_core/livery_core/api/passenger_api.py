@@ -18,8 +18,8 @@ DOCTYPE = "Livery Ride"
 def _import_frappe(fr):
     if fr is not None:
         return fr
-    import frappe  # noqa: PLC0415 — bench only
-    return frappe
+    from ..bench_compat import bench  # noqa: PLC0415 — bench only
+    return bench()
 
 
 def _whitelist(fn, methods=("POST",)):
@@ -41,9 +41,9 @@ def history(passenger_contact: str, *, fr=None) -> list:
         "pickup_address": d.pickup_address,
         "dropoff_address": d.dropoff_address,
         "pickup_at": str(d.pickup_at),
-        "amount_minor": d.final_minor if d.final_minor is not None
-        else d.quoted_minor,
-        "amount_label": ("final" if d.final_minor is not None
+        # Frappe stores an unset Int as 0, so 0 means "no final fare yet"
+        "amount_minor": d.final_minor or d.quoted_minor,
+        "amount_label": ("final" if d.final_minor
                          else "quoted"),  # honest: quoted ≠ final
         "currency": d.currency,
         "rating": getattr(d, "livery_rating", None),
@@ -58,7 +58,7 @@ def receipt(ride_id: str, passenger_contact: str, *, fr=None) -> dict:
     if doc is None or doc.passenger_contact != passenger_contact:
         raise ValueError("unknown ride")  # no existence leak either
     extras = json.loads(getattr(doc, "livery_extras", None) or "[]")
-    base = doc.final_minor if doc.final_minor is not None else doc.quoted_minor
+    base = doc.final_minor or doc.quoted_minor  # unset Int is 0 on Frappe
     ccy = doc.currency
     lines = [
         f"# Receipt — ride {ride_id}",

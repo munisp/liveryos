@@ -18,8 +18,8 @@ from ..geo.tracks import drivers_geojson, fixes_to_track_geojson
 def _import_frappe(fr):
     if fr is not None:
         return fr
-    import frappe  # noqa: PLC0415 — bench only
-    return frappe
+    from ..bench_compat import bench  # noqa: PLC0415 — bench only
+    return bench()
 
 
 def dispatch_map(*, fr=None, store=None, now=None) -> dict:

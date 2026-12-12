@@ -1,6 +1,7 @@
 [
   {
     "doctype": "Custom Field",
+    "name": "Sales Order-livery_booking_id",
     "dt": "Sales Order",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
@@ -12,6 +13,7 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Sales Order-livery_pickup_at",
     "dt": "Sales Order",
     "fieldname": "livery_pickup_at",
     "fieldtype": "Datetime",
@@ -21,6 +23,7 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Sales Order-livery_service_class",
     "dt": "Sales Order",
     "fieldname": "livery_service_class",
     "fieldtype": "Data",
@@ -30,6 +33,7 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Sales Order-livery_cancel_reason",
     "dt": "Sales Order",
     "fieldname": "livery_cancel_reason",
     "fieldtype": "Small Text",
@@ -39,6 +43,7 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Sales Invoice-livery_booking_id",
     "dt": "Sales Invoice",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
@@ -50,6 +55,7 @@
   },
   {
     "doctype": "Custom Field",
+    "name": "Payment Entry-livery_booking_id",
     "dt": "Payment Entry",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
@@ -58,5 +64,36 @@
     "read_only": 1,
     "unique": 0,
     "description": "Copied from the referenced invoice at sync time; the invoice.paid event payload carries it to CE."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_medical_expiry",
+    "dt": "Driver",
+    "fieldname": "livery_medical_expiry",
+    "fieldtype": "Date",
+    "label": "Medical Expiry",
+    "insert_after": "expiry_date",
+    "read_only": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_market",
+    "dt": "Driver",
+    "fieldname": "livery_market",
+    "fieldtype": "Select",
+    "options": "\nPT\nNG",
+    "label": "Market",
+    "insert_after": "livery_medical_expiry",
+    "read_only": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_compliance_valid",
+    "dt": "Driver",
+    "fieldname": "livery_compliance_valid",
+    "fieldtype": "Check",
+    "label": "Compliance Valid",
+    "insert_after": "livery_market",
+    "read_only": 1
   }
 ]

@@ -83,13 +83,13 @@ def check_chauffeur_expiry():  # pragma: no cover — bench only
     today = _date.today()
     drivers = frappe.get_all(
         "Driver",
-        fields=["name", "license_expiry_date", "livery_medical_expiry",
+        fields=["name", "expiry_date", "livery_medical_expiry",
                 "livery_market"],
     )
     records = [
         ComplianceRecord(
             driver_id=d["name"],
-            licence_expiry=d.get("license_expiry_date"),
+            licence_expiry=d.get("expiry_date"),
             medical_expiry=d.get("livery_medical_expiry"),
             market=d.get("livery_market") or "PT",
         )

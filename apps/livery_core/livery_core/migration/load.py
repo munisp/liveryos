@@ -52,8 +52,8 @@ class LoadReport:
 
 def _import_frappe(fr):
     if fr is None:
-        import frappe  # type: ignore
-        return frappe
+        from ..bench_compat import bench
+        return bench()
     return fr
 
 
