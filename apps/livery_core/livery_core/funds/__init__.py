@@ -29,6 +29,23 @@ from .saga import (PaymentSaga, SagaContext, SagaError, SagaState,
 from .reconciliation import (Reconciler, Discrepancy, Statement,
                              ReconciliationError)
 from .idempotency import IdempotencyGuard, IdempotencyError
+from .instant_payouts import (
+    FeeConfig,
+    InstantPayout,
+    InstantPayoutError,
+    LimitConfig,
+    assert_instant_transition,
+    batch_adjustment_for_instant,
+    compensate_failed,
+    compute_eligible,
+    process_instant_payout,
+    request_instant_payout,
+)
+from .fraud_gate import (
+    FraudDecision,
+    FraudGate,
+    FraudGateError,
+)
 
 __all__ = [
     "Account", "LedgerAdapter", "LedgerError", "NotWiredLedgerError",
@@ -36,4 +53,9 @@ __all__ = [
     "PaymentSaga", "SagaContext", "SagaError", "SagaState", "SAGA_STEPS",
     "Reconciler", "Discrepancy", "Statement", "ReconciliationError",
     "IdempotencyGuard", "IdempotencyError",
+    "FeeConfig", "InstantPayout", "InstantPayoutError", "LimitConfig",
+    "assert_instant_transition", "batch_adjustment_for_instant",
+    "compensate_failed", "compute_eligible", "process_instant_payout",
+    "request_instant_payout",
+    "FraudDecision", "FraudGate", "FraudGateError",
 ]

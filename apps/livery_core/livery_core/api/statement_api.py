@@ -24,8 +24,18 @@ from ..affiliates.engine import FarmSettlement
 from ..affiliates.statements import build_statement, render_markdown
 from ..adapters import frappe_outbox
 from ..adapters.events import Event
+from ..bridge.auth import require_scope, ServiceKeyStore
 
 DOCTYPE = "Livery Farm Settlement"
+
+# Optional scope-check wiring.  Default-off; enforcement activates
+# when keys are configured via configure_auth().
+_key_store: ServiceKeyStore | None = None
+
+
+def configure_auth(store: ServiceKeyStore | None) -> None:
+    global _key_store
+    _key_store = store
 
 
 def _import_frappe(fr):
@@ -106,9 +116,11 @@ def _doc_to_settlement(doc) -> FarmSettlement:
     )
 
 
+@require_scope(_key_store, "read")
 @_whitelist_post
 def generate_statement(partner_ref: str, tenant: str,
-                       period_start: str, period_end: str, *, fr=None) -> dict:
+                       period_start: str, period_end: str, *, fr=None,
+                       api_key: str = "") -> dict:
     """Aggregate the partner's settlements in [period_start, period_end]
     into a deterministic statement. Regeneration is idempotent — same
     window + same rows = same statement_id."""

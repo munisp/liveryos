@@ -136,8 +136,14 @@ def authorize_intent(store: IntentStore, gateway: PaymentGateway, *,
 
 def capture_on_completion(store: IntentStore, gateway: PaymentGateway, *,
                           intent_id: str, final_amount_minor: int,
-                          idempotency_key: str) -> PaymentIntent:
-    """Capture when the ride completes. Final may be ≤ authorized — NEVER more."""
+                          idempotency_key: str,
+                          fraud_check_fn=None) -> PaymentIntent:
+    """Capture when the ride completes. Final may be ≤ authorized — NEVER more.
+
+    Optional fraud_check_fn receives intent metadata and returns a dict
+    with an ``action`` key ("pass" | "hold" | "flag").  A "hold" raises
+    GatewayError and blocks capture.
+    """
     intent = store.get(intent_id)
     if intent.state == IntentState.CAPTURED:
         return intent  # replay-safe
@@ -148,6 +154,21 @@ def capture_on_completion(store: IntentStore, gateway: PaymentGateway, *,
             f"capture {final_amount_minor} exceeds authorization "
             f"{intent.authorized_minor} — re-authorize instead of over-capturing"
         )
+    # fraud gate on capture
+    if fraud_check_fn is not None:
+        try:
+            fraud_result = fraud_check_fn({
+                "intent_id": intent.intent_id,
+                "tenant": intent.tenant,
+                "currency": intent.currency,
+                "amount_minor": final_amount_minor,
+                "transaction_type": "capture",
+            })
+        except Exception:
+            fraud_result = {"action": "pass", "reason": "fraud_check_error"}
+        if fraud_result.get("action") == "hold":
+            raise GatewayError(
+                f"capture blocked by fraud gate: {fraud_result.get('reason', 'hold')}")
     res = gateway.capture(authorization_ref=intent.authorization_ref,
                           amount_minor=final_amount_minor,
                           idempotency_key=f"{idempotency_key}:cap")

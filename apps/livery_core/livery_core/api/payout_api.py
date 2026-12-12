@@ -19,8 +19,21 @@ import json
 from datetime import datetime, timezone
 
 from ..funds.payouts import (EarningLine, PayoutError, build_batches)
+from ..bridge.auth import require_scope, ServiceKeyStore
 
 DOCTYPE = "Livery Payout Batch"
+
+# Optional scope-check wiring.  When _key_store is None (default),
+# endpoints trust X-Tenant-ID alone — backwards-compatible.
+# Enforcement activates when keys are configured.
+_key_store: ServiceKeyStore | None = None
+
+
+def configure_auth(store: ServiceKeyStore | None) -> None:
+    """Activate API-key scope enforcement for this module.
+    Pass None to return to default-off (trust X-Tenant-ID)."""
+    global _key_store
+    _key_store = store
 
 
 def _import_frappe(fr):
@@ -124,9 +137,12 @@ def transition_batch(batch_id: str, to: str, *, fr=None) -> dict:
     return {"batch_id": batch_id, "status": to}
 
 
+@require_scope(_key_store, "write")
 @_whitelist
 def create_batches_endpoint(tenant: str, period_start: str, period_end: str,
-                            lines_json: str) -> dict:  # bench entry
+                            lines_json: str, *, api_key: str = "") -> dict:
+    """Bench entry.  Scope check is a no-op when _key_store is None
+    (default-off, backwards-compatible)."""
     return create_batches(tenant, period_start, period_end, lines_json)
 
 

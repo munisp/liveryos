@@ -58,6 +58,14 @@ from .partner_api import (
     validate_quote_request,
     validate_triage_request,
 )
+from .auth import (
+    AuthError,
+    InMemoryServiceKeyStore,
+    ServiceKey,
+    ServiceKeyStore,
+    extract_key_from_header,
+    require_scope,
+)
 
 __all__ = [
     "BridgeError", "CE_EVENT_TOPICS", "DEMAND_PARTNER_SCOPES",
@@ -70,4 +78,6 @@ __all__ = [
     "FederationError", "JwksVerifier", "rs256_verify",
     "Estimation", "InMemoryBookingStore", "InMemoryQuoteStore",
     "PartnerFlow", "PartnerFlowError", "make_partner_app",
+    "AuthError", "InMemoryServiceKeyStore", "ServiceKey", "ServiceKeyStore",
+    "extract_key_from_header", "require_scope",
 ]
