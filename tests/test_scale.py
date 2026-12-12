@@ -153,3 +153,83 @@ def test_cors_echoes_only_allowed_origin():
     assert h["Access-Control-Allow-Origin"] == "https://acme.example"
     assert h["Access-Control-Allow-Credentials"] == "true"
     assert h["Vary"] == "Origin"
+
+
+# ---------------- bridge rate limiting ----------------
+
+def test_bridge_bucket_math_and_refill():
+    from livery_core.bridge.ratelimit import Limiter, READ
+    clock = [0.0]
+    lim = Limiter(clock=lambda: clock[0])
+    # burst of 80
+    for _ in range(80):
+        lim.check("t1", "k1", READ)
+    with pytest.raises(Exception, match="rate limit exceeded"):
+        lim.check("t1", "k1", READ)
+    # refill at 50/s for 1 second -> +50 tokens
+    clock[0] += 1.0
+    lim.check("t1", "k1", READ)
+
+
+def test_bridge_tenant_isolation():
+    from livery_core.bridge.ratelimit import Limiter, READ
+    clock = [0.0]
+    lim = Limiter(clock=lambda: clock[0])
+    # exhaust tenant-a
+    for _ in range(80):
+        lim.check("tenant-a", "k1", READ)
+    with pytest.raises(Exception, match="rate limit exceeded"):
+        lim.check("tenant-a", "k1", READ)
+    # tenant-b unaffected
+    lim.check("tenant-b", "k1", READ)
+
+
+def test_bridge_429_shape_has_retry_after():
+    from livery_core.bridge.ratelimit import Limiter, READ, RateLimitRefused
+    clock = [0.0]
+    lim = Limiter(clock=lambda: clock[0])
+    for _ in range(80):
+        lim.check("t1", "k1", READ)
+    with pytest.raises(RateLimitRefused) as exc:
+        lim.check("t1", "k1", READ)
+    assert exc.value.retry_after > 0
+    assert "t1:k1:read" in exc.value.key
+
+
+def test_bridge_decorator_no_op_when_none():
+    from livery_core.bridge.ratelimit import require_rate_limit, READ
+
+    @require_rate_limit(None, READ)
+    def endpoint(tenant="", api_key=""):
+        return "ok"
+
+    assert endpoint(tenant="t1", api_key="k1") == "ok"
+
+
+def test_bridge_decorator_enforces_when_wired():
+    from livery_core.bridge.ratelimit import Limiter, READ, require_rate_limit
+    clock = [0.0]
+    lim = Limiter(clock=lambda: clock[0])
+
+    @require_rate_limit(lim, READ)
+    def endpoint(tenant="", api_key=""):
+        return "ok"
+
+    for _ in range(80):
+        assert endpoint(tenant="t1", api_key="k1") == "ok"
+    with pytest.raises(Exception, match="rate limit exceeded"):
+        endpoint(tenant="t1", api_key="k1")
+
+
+def test_bridge_decorator_requires_tenant_and_key():
+    from livery_core.bridge.ratelimit import Limiter, READ, require_rate_limit, BridgeRateLimitError
+    lim = Limiter()
+
+    @require_rate_limit(lim, READ)
+    def endpoint(tenant="", api_key=""):
+        return "ok"
+
+    with pytest.raises(BridgeRateLimitError, match="tenant required"):
+        endpoint()
+    with pytest.raises(BridgeRateLimitError, match="api_key required"):
+        endpoint(tenant="t1")

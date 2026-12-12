@@ -12,6 +12,7 @@ FAILED (may retry after TTL).
 
 from __future__ import annotations
 
+import threading
 import time
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -42,29 +43,33 @@ class InMemoryIdemStore:
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self._data: dict = {}
         self._clock = clock
+        self._lock = threading.Lock()
 
     def set_nx(self, key: str, value: tuple, ttl_s: int) -> bool:
         now = self._clock()
-        entry = self._data.get(key)
-        if entry is not None:
-            _, expires_at = entry
-            if expires_at > now:
-                return False
-        self._data[key] = (value, now + ttl_s)
-        return True
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is not None:
+                _, expires_at = entry
+                if expires_at > now:
+                    return False
+            self._data[key] = (value, now + ttl_s)
+            return True
 
     def get(self, key: str) -> Optional[tuple]:
-        entry = self._data.get(key)
-        if entry is None:
-            return None
-        value, expires_at = entry
-        if expires_at <= self._clock():
-            del self._data[key]
-            return None
-        return value
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is None:
+                return None
+            value, expires_at = entry
+            if expires_at <= self._clock():
+                del self._data[key]
+                return None
+            return value
 
     def put(self, key: str, value: tuple, ttl_s: int) -> None:
-        self._data[key] = (value, self._clock() + ttl_s)
+        with self._lock:
+            self._data[key] = (value, self._clock() + ttl_s)
 
 
 class IdempotencyGuard:

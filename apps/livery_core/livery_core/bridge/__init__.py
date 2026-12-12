@@ -66,6 +66,16 @@ from .auth import (
     extract_key_from_header,
     require_scope,
 )
+from .ratelimit import (
+    BridgeRateLimitError,
+    Limiter,
+    RateClass,
+    RateLimitRefused,
+    READ,
+    WRITE,
+    WEBHOOK,
+    require_rate_limit,
+)
 
 __all__ = [
     "BridgeError", "CE_EVENT_TOPICS", "DEMAND_PARTNER_SCOPES",
@@ -80,4 +90,6 @@ __all__ = [
     "PartnerFlow", "PartnerFlowError", "make_partner_app",
     "AuthError", "InMemoryServiceKeyStore", "ServiceKey", "ServiceKeyStore",
     "extract_key_from_header", "require_scope",
+    "BridgeRateLimitError", "Limiter", "RateClass", "RateLimitRefused",
+    "READ", "WRITE", "WEBHOOK", "require_rate_limit",
 ]

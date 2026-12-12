@@ -13,6 +13,7 @@ Semantics mirrored:
 from __future__ import annotations
 
 import copy
+import threading
 from collections import defaultdict
 from datetime import datetime
 
@@ -37,10 +38,11 @@ class _DB:
         return getattr(doc, fieldname, None) if doc else None
 
     def set_value(self, doctype, name, fieldname, value):
-        doc = self._f._store.get((doctype, name))
-        if doc:
-            setattr(doc, fieldname, value)
-            self._f._store[(doctype, name)] = copy.deepcopy(doc)
+        with self._f._lock:
+            doc = self._f._store.get((doctype, name))
+            if doc:
+                setattr(doc, fieldname, value)
+                self._f._store[(doctype, name)] = copy.deepcopy(doc)
 
 
 class FakeDoc:
@@ -65,29 +67,32 @@ class FakeDoc:
         name = getattr(self, "name", None)
         if name is None:
             # autoname: field:event_id for the outbox, else counter
-            name = getattr(self, "event_id", None) or \
-                f"{dt.replace(' ', '-').upper()}-{len(self._fake._store) + 1:05d}"
+            with self._fake._lock:
+                name = getattr(self, "event_id", None) or \
+                    f"{dt.replace(' ', '-').upper()}-{len(self._fake._store) + 1:05d}"
             self.name = name
-        if (dt, name) in self._fake._store:
-            raise frappe.DuplicateEntryError(f"{dt} {name} exists")
-        # unique field enforcement (livery_booking_id on Livery Ride)
-        if dt == "Livery Ride" and getattr(self, "livery_booking_id", None):
-            for (d, _), doc in self._fake._store.items():
-                if d == dt and getattr(doc, "livery_booking_id", None) == \
-                        self.livery_booking_id:
-                    raise frappe.DuplicateEntryError(
-                        f"duplicate livery_booking_id {self.livery_booking_id}")
-        # run the document class validate hook like a bench would
-        self._run_validate()
-        object.__setattr__(self, "_is_new", False)
-        # persist a SNAPSHOT — the store must hold committed state, not a
-        # live reference, or transition validation compares doc to itself
-        self._fake._store[(dt, name)] = copy.deepcopy(self)
+        with self._fake._lock:
+            if (dt, name) in self._fake._store:
+                raise frappe.DuplicateEntryError(f"{dt} {name} exists")
+            # unique field enforcement (livery_booking_id on Livery Ride)
+            if dt == "Livery Ride" and getattr(self, "livery_booking_id", None):
+                for (d, _), doc in self._fake._store.items():
+                    if d == dt and getattr(doc, "livery_booking_id", None) == \
+                            self.livery_booking_id:
+                        raise frappe.DuplicateEntryError(
+                            f"duplicate livery_booking_id {self.livery_booking_id}")
+            # run the document class validate hook like a bench would
+            self._run_validate()
+            object.__setattr__(self, "_is_new", False)
+            # persist a SNAPSHOT — the store must hold committed state, not a
+            # live reference, or transition validation compares doc to itself
+            self._fake._store[(dt, name)] = copy.deepcopy(self)
         return self
 
     def save(self, ignore_permissions=False):
         self._run_validate()
-        self._fake._store[(self.doctype, self.name)] = copy.deepcopy(self)
+        with self._fake._lock:
+            self._fake._store[(self.doctype, self.name)] = copy.deepcopy(self)
         return self
 
     def _run_validate(self):
@@ -114,6 +119,7 @@ class frappe:  # noqa: N801 — mirrors the bench module name
 
     def __init__(self, site="lisboa-prime", conf=None):
         self._store = {}
+        self._lock = threading.Lock()
         self.conf = conf or {}
         self.local = type("local", (), {"site": site})()
         self.logs = []
@@ -123,12 +129,15 @@ class frappe:  # noqa: N801 — mirrors the bench module name
     def get_doc(self, arg, name=None):
         if isinstance(arg, dict):
             return FakeDoc(self, copy.deepcopy(arg))
-        doc = self._store.get((arg, name))
+        with self._lock:
+            doc = self._store.get((arg, name))
         return doc  # None when missing — callers handle
 
     def get_all(self, doctype, filters=None, pluck=None, limit=None):
         out = []
-        for (dt, name), doc in self._store.items():
+        with self._lock:
+            items = list(self._store.items())
+        for (dt, name), doc in items:
             if dt != doctype:
                 continue
             if self._match(doc, filters or {}):
