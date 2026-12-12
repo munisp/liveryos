@@ -24,6 +24,25 @@
     .msg { font-size: var(--fs-sm); margin-top: 8px; }
     .msg.err { color: var(--error); }
     .msg.ok { color: var(--success); }
+    /* Search section */
+    .search-section {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--radius-md); padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .search-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-bar input { flex: 1; min-width: 220px; }
+    .search-bar button { padding: 10px 18px; }
+    .search-meta { font-size: var(--fs-xs); color: var(--muted); margin-top: 8px; }
+    .result-row {
+      background: var(--card); border: 1px solid var(--line);
+      border-left: 4px solid var(--accent); border-radius: var(--radius-sm);
+      padding: 12px 14px; margin-bottom: 10px;
+    }
+    .result-row .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--fs-sm); }
+    .result-row .ctx { font-size: var(--fs-sm); color: var(--muted); margin-top: 6px; }
+    .result-row mark { background: #f0e6c8; color: var(--ink); padding: 0 2px; border-radius: 2px; }
+    .load-more { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -34,6 +53,21 @@
   </header>
   <main class="liv-main-wide">
     <div id="skeleton" class="liv-skeleton liv-skeleton-card" hidden></div>
+
+    <section class="search-section" aria-label="Search">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search rides, drivers, passengers, corporate accounts, lost & found…" aria-label="Search query">
+        <button id="searchBtn" aria-label="Search">Search</button>
+      </div>
+      <div id="searchMeta" class="search-meta" hidden></div>
+      <div id="searchResults"></div>
+      <div id="searchEmpty" class="liv-empty" hidden>
+        <strong>No results</strong>
+        Nothing matched your query. Try different terms or filters.
+      </div>
+      <button id="loadMoreBtn" class="ghost load-more" hidden aria-label="Load more results">Load more</button>
+    </section>
+
     <p class="note">Label what the customer actually wanted. Labels are
       <b>write-once</b> — they feed Jev calibration, so a wrong label is
       worse than an honest "unclear". A reason is required for every label.</p>

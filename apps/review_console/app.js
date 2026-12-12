@@ -5,10 +5,16 @@
  * reviews.label permission, tenant isolation, and write-once labels.
  * A conflict ("already labeled by another reviewer") is shown verbatim —
  * the first label stands; the console does not retry or override.
+ *
+ * Phase BD: added tenant-scoped search across rides, drivers, passengers,
+ * corporate accounts, and lost & found cases.  Results are ranked server-
+ * side and rendered with highlighted match context.  Empty results are
+ * honest — the UI says "No results" rather than faking data.
  */
 "use strict";
 
 const API = "/api/method/livery_core.api.review";
+const SEARCH_API = "/api/method/livery_core.api.search_api.search";
 const $ = (id) => document.getElementById(id);
 const INTENTS = ["transport", "dining", "hotel", "multi_service", "unclear"];
 
@@ -132,3 +138,96 @@ window.addEventListener("online", () => showOfflineBanner(false));
 window.addEventListener("offline", () => showOfflineBanner(true));
 
 init();
+
+// ---------------------------------------------------------------------------
+// Search (Phase BD)
+// ---------------------------------------------------------------------------
+
+let _searchCursor = null;
+let _searchQuery = "";
+
+function renderSearchResult(r) {
+  const el = document.createElement("div");
+  el.className = "result-row";
+  const hl = r.highlighted || {};
+  const ctx = [];
+  for (const f of r.matched_fields || []) {
+    const txt = hl[f];
+    if (txt) ctx.push(`<span class="pill">${f}</span> ${txt}`);
+  }
+  el.innerHTML = `
+    <div class="meta">
+      <span><b>${escapeHtml(r.title)}</b></span>
+      <span class="pill">${r.kind}</span>
+      <span>status <b>${r.status}</b></span>
+      <span>score ${r.score}</span>
+    </div>
+    <div class="ctx">${escapeHtml(r.subtitle)}</div>
+    ${ctx.length ? `<div class="ctx">${ctx.join(" · ")}</div>` : ""}`;
+  return el;
+}
+
+function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function doSearch(append) {
+  const input = $("searchInput");
+  const q = input.value.trim();
+  if (!append) {
+    _searchQuery = q;
+    _searchCursor = null;
+    $("searchResults").innerHTML = "";
+  }
+  if (!q && !append) {
+    $("searchMeta").hidden = true;
+    $("searchEmpty").hidden = true;
+    $("loadMoreBtn").hidden = true;
+    return;
+  }
+  const btn = $("searchBtn");
+  btn.disabled = true;
+  try {
+    const url = new URL(SEARCH_API, location.origin);
+    url.searchParams.set("tenant", tenantFromHost());
+    url.searchParams.set("q", q || _searchQuery);
+    url.searchParams.set("user", "owner:" + tenantFromHost());
+    url.searchParams.set("limit", "20");
+    if (_searchCursor) url.searchParams.set("cursor", _searchCursor);
+    const res = await fetch(url.toString(), { method: "GET" });
+    if (!res.ok) throw new Error(`search failed (${res.status})`);
+    const data = (await res.json()).message;
+    const container = $("searchResults");
+    if (!append) container.innerHTML = "";
+    if (data.results && data.results.length) {
+      data.results.forEach((r) => container.appendChild(renderSearchResult(r)));
+      $("searchEmpty").hidden = true;
+    } else if (!append) {
+      $("searchEmpty").hidden = false;
+    }
+    _searchCursor = data.cursor || null;
+    $("loadMoreBtn").hidden = !_searchCursor;
+    const meta = $("searchMeta");
+    meta.hidden = false;
+    meta.textContent = `Query: "${data.query}" · ${data.total} total` +
+      (data.cursor ? " · more available" : "");
+  } catch (err) {
+    const meta = $("searchMeta");
+    meta.hidden = false;
+    meta.textContent = "Search unavailable — " + err.message;
+    if (!navigator.onLine) showOfflineBanner(true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("searchBtn").addEventListener("click", () => doSearch(false));
+$("searchInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") doSearch(false);
+});
+$("loadMoreBtn").addEventListener("click", () => doSearch(true));
