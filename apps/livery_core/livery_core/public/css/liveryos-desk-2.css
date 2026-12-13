@@ -1,0 +1,70 @@
+/* LiveryOS back office: Frappe desk in LiveryOS colours (tokens from apps/shared/livery.css).
+   Warm stone page, white surfaces, ink buttons, brass for the current place and focus.
+   Light theme only; Frappe's dark theme is left as it is. */
+[data-theme="light"] {
+  --liv-ink: #2b2b28;
+  --liv-muted: #6b675f;
+  --liv-line: #e3ddd0;
+  --liv-accent: #8a6d3b;
+  --liv-accent-soft: #f3ecdf;
+  --liv-bg: #f7f5f0;
+
+  --bg-color: var(--liv-bg);
+  --subtle-accent: #f1ede4;
+  --subtle-fg: #f3efe7;
+  --control-bg: #f3f0e9;
+  --control-bg-on-gray: #ebe6db;
+  --border-color: var(--liv-line);
+  --dark-border-color: #d4ccbb;
+  --text-color: var(--liv-ink);
+  --heading-color: #1f1f1d;
+  --text-muted: var(--liv-muted);
+  --primary: var(--liv-ink);
+  --primary-color: var(--liv-ink);
+  --btn-primary: var(--liv-ink);
+  --sidebar-select-color: var(--liv-accent-soft);
+  --navbar-bg: #ffffff;
+  --link-color: var(--liv-accent);
+}
+
+/* Navbar: LiveryOS mark, then the name in the brand serif. */
+[data-theme="light"] .navbar { border-bottom: 1px solid var(--liv-line); }
+.navbar .navbar-brand .app-logo { width: 26px; height: 26px; border-radius: 7px; }
+.navbar .navbar-brand::after {
+  content: "LiveryOS";
+  margin-left: 9px;
+  font: 700 17px/1 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+  color: var(--heading-color);
+}
+
+/* Page titles in the brand serif; everything else stays Frappe's UI font. */
+.page-head .page-title .title-text,
+.workspace-title,
+.layout-main-section .ce-header .h4 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+.page-head .page-title .title-text { font-weight: 600; }
+
+/* Sidebar: brass rule on the current workspace. */
+[data-theme="light"] .standard-sidebar-item.selected {
+  background: var(--liv-accent-soft);
+  box-shadow: inset 2px 0 0 var(--liv-accent);
+}
+[data-theme="light"] .standard-sidebar-item.selected .sidebar-item-label { font-weight: 600; }
+
+/* Primary buttons: ink, brass when hovered. */
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .btn-primary:not(:disabled):not(.disabled):active { background-color: var(--liv-ink); border-color: var(--liv-ink); color: #fff; }
+[data-theme="light"] .btn-primary:hover,
+[data-theme="light"] .btn-primary:focus { background-color: var(--liv-accent); border-color: var(--liv-accent); color: #fff; }
+
+/* Focus: brass ring instead of Frappe blue. */
+[data-theme="light"] .form-control:focus,
+[data-theme="light"] .awesomplete input:focus { box-shadow: 0 0 0 2px rgba(138, 109, 59, 0.25); }
+
+/* Workspace shortcuts read as figure tiles on the LiveryOS home. */
+[data-theme="light"] .widget.shortcut-widget-box { border: 1px solid var(--liv-line); box-shadow: 0 1px 2px rgba(43, 43, 40, 0.05); }
+[data-theme="light"] .widget.shortcut-widget-box:hover { border-color: var(--liv-accent); }
+[data-theme="light"] .widget.links-widget-box { border: 1px solid var(--liv-line); }

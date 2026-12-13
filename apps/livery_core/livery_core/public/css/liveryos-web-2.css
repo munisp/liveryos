@@ -1,0 +1,35 @@
+/* LiveryOS sign-in page and other website pages (Frappe's web templates). */
+body[data-path="login"], body[data-path="update-password"] {
+  background: radial-gradient(60% 45% at 50% 0%, #8a6d3b1f 0%, transparent 70%), linear-gradient(#f7f5f0, #efebe2) fixed;
+  color: #2b2b28;
+}
+body[data-path="login"] .page-card-head h4,
+body[data-path="update-password"] .page-card-head h4 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #2b2b28;
+}
+body[data-path="login"] .page-card-head .app-logo { width: 48px; height: 48px; border-radius: 12px; }
+body[data-path="login"] .page-card,
+body[data-path="login"] .login-content.page-card {
+  background: #fff;
+  border: 1px solid #d8d2c4;
+  border-top: 3px solid #8a6d3b;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(43, 43, 40, 0.08), 0 12px 32px rgba(43, 43, 40, 0.10);
+}
+body[data-path="login"] .btn-primary,
+body[data-path="login"] .btn-login {
+  background: #2b2b28;
+  border-color: #2b2b28;
+}
+body[data-path="login"] .btn-primary:hover,
+body[data-path="login"] .btn-login:hover { background: #8a6d3b; border-color: #8a6d3b; }
+body[data-path="login"] .form-control:focus { box-shadow: 0 0 0 2px rgba(138, 109, 59, 0.25); }
+body[data-path="login"] .btn-login-option { border: 1px solid #d8d2c4; background: #fff; color: #2b2b28; }
+body[data-path="login"] .btn-login-option:hover { border-color: #8a6d3b; color: #6e5630; }
+/* The website navbar only offers a bare "Home" link on the sign-in page; the card carries the brand. */
+body[data-path="login"] .navbar, body[data-path="update-password"] .navbar { display: none; }
+body[data-path="login"] .page-content-wrapper { padding-top: 6vh; }
