@@ -61,8 +61,13 @@ def _find_ride(fr, booking_id: str) -> Optional[str]:
 
 def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
                          amount_minor: int, currency: str,
-                         correlation_id: str = "", fr=None) -> dict:
+                         correlation_id: str = "", pickup_at: str = "",
+                         fr=None) -> dict:
     """CE-farmed booking -> Livery Ride + draft Sales Order (idempotent).
+
+    pickup_at ("YYYY-MM-DD HH:MM:SS") is the partner's pickup time; without
+    one the ride is booked for now. ERPNext needs the order's delivery date
+    and the ride needs a pickup time, so neither may be empty.
 
     Returns {"ride": name, "sales_order": name, "created": bool}."""
     fr = _import_frappe(fr)
@@ -72,10 +77,14 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
         return {"ride": ride.name, "sales_order": ride.sales_order,
                 "created": False}
     customer, item = _conf(fr)
+    if not pickup_at:
+        from datetime import datetime  # noqa: PLC0415
+        pickup_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     so = fr.get_doc({
         "doctype": "Sales Order",
         "customer": customer,
         "currency": currency,
+        "delivery_date": pickup_at[:10],
         "livery_booking_id": booking_id,
         "items": [{"item_code": item, "qty": 1,
                    "rate": amount_minor / 100}],
@@ -86,7 +95,7 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
         "sales_order": so.name,
         "status": "QUOTED",
         "service_class": "farm_in",
-        "pickup_at": None,
+        "pickup_at": pickup_at,
         "currency": currency,
         "quoted_minor": amount_minor,
         "direction": "farm_in",

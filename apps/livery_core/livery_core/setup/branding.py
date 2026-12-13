@@ -31,7 +31,10 @@ def _set_single(doctype, values):
 def apply():
     _set_single("Website Settings", {"app_name": "LiveryOS", "app_logo": LOGO, "favicon": LOGO, "splash_image": LOGO})
     _set_single("Navbar Settings", {"app_logo": LOGO})
-    _set_single("System Settings", {"app_name": "LiveryOS", "enable_onboarding": 0})
+    # allow_error_traceback=0: operators get the plain message, never a
+    # Python traceback (it still goes to the Error Log for us).
+    _set_single("System Settings", {"app_name": "LiveryOS", "enable_onboarding": 0,
+                                    "allow_error_traceback": 0})
     for name in HIDDEN_WORKSPACES:
         if frappe.db.exists("Workspace", name):
             frappe.db.set_value("Workspace", name, "is_hidden", 1, update_modified=False)

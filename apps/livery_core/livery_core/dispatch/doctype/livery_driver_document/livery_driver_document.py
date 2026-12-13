@@ -15,13 +15,34 @@ except ImportError:  # framework-free pytest
         pass
 
 
+def _fail(msg: str):
+    """frappe.throw on a bench (a clear message, not a 500); ValueError in pytest."""
+    try:
+        import frappe  # noqa: PLC0415
+        throw = getattr(frappe, "throw", None)
+    except ImportError:
+        throw = None
+    if throw:
+        throw(msg)
+    raise ValueError(msg)
+
+
 class LiveryDriverDocument(Document):
+    def before_insert(self):
+        # The key is always "<driver_id>:<kind>". The driver app sends it;
+        # someone recording a document in the back office should not have
+        # to type it, so fill it in (autoname is field:doc_key, which runs
+        # right after before_insert).
+        if not self.doc_key and self.driver_id and self.kind:
+            self.doc_key = f"{self.driver_id}:{self.kind}"
+
     def validate(self):
         if self.kind not in ("licence", "medical"):
-            raise ValueError(f"unknown document kind {self.kind!r}")
+            _fail(f"unknown document kind {self.kind!r}")
         expected = f"{self.driver_id}:{self.kind}"
         if self.doc_key != expected:
-            raise ValueError(f"doc_key {self.doc_key!r} != {expected!r}")
+            _fail(f"doc_key {self.doc_key!r} != {expected!r}: the key is the "
+                  "chauffeur ID and the kind, e.g. HR-DRI-0001:licence")
         if not self.file_url:
-            raise ValueError("file_url required — an upload with no file "
-                             "is not a document")
+            _fail("file_url required — an upload with no file "
+                  "is not a document")
