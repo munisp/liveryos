@@ -46,6 +46,30 @@ from livery_core.funds.idempotency import (IdempotencyGuard,  # noqa: E402
                                            InMemoryIdemStore)
 
 DEV_BASE_MINOR = int(os.environ.get("LIVERYOS_DEV_BASE_MINOR", "2450"))
+# Per-market dev price, e.g. "PT:9500,NG:4500000" (EUR 95 / NGN 45,000);
+# markets not listed use LIVERYOS_DEV_BASE_MINOR.
+DEV_BASE_BY_MARKET = {
+    m.strip(): int(v) for m, _, v in (
+        e.partition(":") for e in
+        os.environ.get("LIVERYOS_DEV_BASE_MINOR_BY_MARKET", "").split(","))
+    if m.strip() and v.strip().isdigit()}
+_pricing = threading.local()   # market of the quote being priced (per request thread)
+
+
+class DevPricedFlow(PartnerFlow):
+    """PartnerFlow whose dev estimator knows the tenant's market, so each
+    market gets its own price in its own currency."""
+
+    def request_quote(self, body, *, market, **kw):
+        _pricing.market = market
+        try:
+            return super().request_quote(body, market=market, **kw)
+        finally:
+            _pricing.market = ""
+
+
+def dev_base_minor() -> int:
+    return DEV_BASE_BY_MARKET.get(getattr(_pricing, "market", ""), DEV_BASE_MINOR)
 PORT = int(os.environ.get("PORT", "8090"))
 
 
@@ -161,8 +185,8 @@ def main():
     else:
         print("[erp] LIVERYOS_ERP_URL/_API_KEY/_API_SECRET unset — "
               "bookings are NOT copied to ERPNext", flush=True)
-    flow = PartnerFlow(
-        estimator=lambda p, d: Estimation(base_minor=DEV_BASE_MINOR,
+    flow = DevPricedFlow(
+        estimator=lambda p, d: Estimation(base_minor=dev_base_minor(),
                                           pickup_lat=0.0, pickup_lng=0.0),
         guard=IdempotencyGuard(idem_store),
         quote_store=quote_store,

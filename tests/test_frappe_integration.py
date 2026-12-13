@@ -174,6 +174,21 @@ def test_build_deliver_signs_real_envelope():
 
 # --- bi-directional partner sync --------------------------------------------
 
+def test_farm_in_bills_each_currency_to_its_own_customer():
+    fr = fake_frappe.make_frappe(conf={**CONF, "livery_farm_in_customers":
+                                       {"EUR": "Concierge Engine (EUR)"}})
+    eur = partner_sync.sync_farm_in_booking(
+        booking_id="bk_eur", tenant="lisboa_prime", quote_id="q", amount_minor=9500,
+        currency="EUR", fr=fr)
+    ngn = partner_sync.sync_farm_in_booking(
+        booking_id="bk_ngn", tenant="lagos_vip", quote_id="q", amount_minor=4500000,
+        currency="NGN", fr=fr)
+    so_eur = fr.get_doc("Sales Order", eur["sales_order"])
+    so_ngn = fr.get_doc("Sales Order", ngn["sales_order"])
+    assert (so_eur.customer, so_eur.currency) == ("Concierge Engine (EUR)", "EUR")
+    assert so_ngn.customer == "Concierge Engine (farm-in)"
+
+
 def test_farm_in_creates_erpnext_records_idempotently():
     fr = fake_frappe.make_frappe(conf=CONF)
     r1 = partner_sync.sync_farm_in_booking(

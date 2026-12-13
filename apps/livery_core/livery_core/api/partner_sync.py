@@ -40,10 +40,16 @@ def _import_frappe(fr):
     return bench()
 
 
-def _conf(fr) -> "tuple[str, str]":
+def _conf(fr, currency: str = "") -> "tuple[str, str]":
     """(farm-in Customer, service Item). Both must exist as masters;
-    guessing them is how phantom revenue enters the ledger."""
-    customer = (fr.conf.get("livery_farm_in_customer") or "").strip()
+    guessing them is how phantom revenue enters the ledger. ERPNext ties a
+    customer to one receivable currency, so a market billed in another
+    currency names its own customer: livery_farm_in_customers =
+    {"EUR": "..."}; other currencies use livery_farm_in_customer."""
+    by_currency = fr.conf.get("livery_farm_in_customers") or {}
+    customer = (by_currency.get(currency) if isinstance(by_currency, dict) else "") \
+        or fr.conf.get("livery_farm_in_customer") or ""
+    customer = customer.strip()
     item = (fr.conf.get("livery_farm_in_item") or "").strip()
     if not customer or not item:
         raise SyncNotConfigured(
@@ -89,7 +95,7 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
         ride = fr.get_doc("Livery Ride", existing)
         return {"ride": ride.name, "sales_order": ride.sales_order,
                 "created": False}
-    customer, item = _conf(fr)
+    customer, item = _conf(fr, currency)
     if not pickup_at:
         from datetime import datetime  # noqa: PLC0415
         pickup_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
