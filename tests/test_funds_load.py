@@ -48,7 +48,7 @@ def _make_ride(fr, name, driver_id="drv-1", currency="EUR",
     doc = fr.get_doc({
         "doctype": "Livery Ride",
         "name": name,
-        "driver_id": driver_id,
+        "driver": driver_id,
         "currency": currency,
         "status": "QUOTED",
         "settlement_status": "",

@@ -37,6 +37,10 @@
   "money_col",
   "livery_tip_minor",
   "livery_rating",
+  "pay_section",
+  "driver_earning_minor",
+  "pay_col",
+  "settlement_status",
   "trace_section",
   "rate_trace",
   "livery_extras",
@@ -235,6 +239,29 @@
    "read_only": 1
   },
   {
+   "fieldname": "pay_section",
+   "fieldtype": "Section Break",
+   "label": "Driver pay"
+  },
+  {
+   "fieldname": "driver_earning_minor",
+   "fieldtype": "Int",
+   "label": "Driver earning (minor units)",
+   "description": "The chauffeur's share of this ride, in the smallest unit (kobo, cents)."
+  },
+  {
+   "fieldname": "pay_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "settlement_status",
+   "fieldtype": "Select",
+   "label": "Settlement",
+   "options": "PENDING\nSETTLED",
+   "default": "PENDING",
+   "description": "SETTLED once the client's money is in. Only settled, finished rides count towards an instant payout."
+  },
+  {
    "fieldname": "trace_section",
    "fieldtype": "Section Break",
    "label": "How the price was worked out",
@@ -251,7 +278,7 @@
    "fieldtype": "JSON",
    "label": "Captured Extras",
    "read_only": 1,
-   "description": "Driver-reported tolls/parking/waiting (Phase AO-2) \u2014 validated server-side, waiting is computed never typed."
+   "description": "Driver-reported tolls/parking/waiting (Phase AO-2) — validated server-side, waiting is computed never typed."
   },
   {
    "fieldname": "refs_section",
@@ -297,7 +324,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-13 09:00:00.000000",
+ "modified": "2026-12-13 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Dispatch",
  "name": "Livery Ride",

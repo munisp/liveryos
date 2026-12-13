@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fake_frappe  # noqa: E402
 from livery_core.funds.instant_payouts import (  # noqa: E402
     FeeConfig,
+    InstantPayout,
     InstantPayoutError,
     LimitConfig,
     assert_instant_transition,
@@ -299,7 +300,7 @@ def _make_ride(fr, name, driver_id="drv-1", currency="EUR",
     doc = fr.get_doc({
         "doctype": "Livery Ride",
         "name": name,
-        "driver_id": driver_id,
+        "driver": driver_id,
         "currency": currency,
         "status": "QUOTED",
         "settlement_status": "",
@@ -436,3 +437,27 @@ def test_api_my_eligible():
     _make_ride(fr, "R-2", earning=5000)
     el = instant_payout_api.my_eligible("drv-1", "EUR", fr=fr)
     assert el["eligible_minor"] == 20000
+
+
+def test_invoiced_ride_still_counts():
+    # Billing the client must not take the earning away from the driver.
+    rides = [
+        _ride(status="INVOICED", settlement_status="SETTLED", earning=4000),
+        _ride(status="INVOICED", settlement_status="PENDING", earning=9000),
+        _ride(status="NO_SHOW", settlement_status="SETTLED", earning=7000),
+    ]
+    assert compute_eligible("drv-1", "EUR", rides=rides,
+                            already_batched_lines=[], prior_instant_payouts=[]) == 4000
+
+
+def test_waiting_request_holds_its_money():
+    # A REQUESTED payout not yet processed must not be claimable again.
+    waiting = InstantPayout(payout_id="ip-1", tenant="t", driver_id="drv-1",
+                            currency="EUR", gross_minor=3000, fee_minor=0,
+                            net_minor=3000, status="REQUESTED")
+    rejected = InstantPayout(payout_id="ip-2", tenant="t", driver_id="drv-1",
+                             currency="EUR", gross_minor=1000, fee_minor=0,
+                             net_minor=1000, status="REJECTED")
+    assert compute_eligible("drv-1", "EUR", rides=[_ride(earning=5000)],
+                            already_batched_lines=[],
+                            prior_instant_payouts=[waiting, rejected]) == 2000
