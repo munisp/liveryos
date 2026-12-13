@@ -9,6 +9,21 @@ app_license = "Proprietary"  # custom app — separately licensable from GPL-3.0
 
 required_apps = ["erpnext"]
 
+# LiveryOS look: name, logo and colours on the sign-in page and in the back
+# office, plus a LiveryOS home workspace (dispatch/workspace/liveryos).
+app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
+# Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
+app_include_css = "/assets/livery_core/css/liveryos-desk-2.css"
+web_include_css = "/assets/livery_core/css/liveryos-web-2.css"
+website_context = {
+    "favicon": "/assets/livery_core/images/liveryos-mark.svg",
+    "splash_image": "/assets/livery_core/images/liveryos-mark.svg",
+}
+add_to_apps_screen = [
+    {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
+]
+after_migrate = ["livery_core.setup.branding.apply"]
+
 # DocType CRUD events → domain events (report Ch. 5 §5.2.3 event catalog).
 # Adapter modules translate DocType payloads into the canonical event shapes
 # (booking.created, trip.assigned, trip.status_changed, invoice.paid) and push

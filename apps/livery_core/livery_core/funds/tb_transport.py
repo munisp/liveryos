@@ -11,6 +11,9 @@ Configuration (environment):
     LIVERY_TB_ADDRESSES   comma-separated replica addresses
                           (default "127.0.0.1:3000", matches compose)
     LIVERY_TB_CLUSTER_ID  TigerBeetle cluster id (default 0)
+    LIVERY_TB_NAMESPACE   optional; mixed into every account and transfer
+                          id so LiveryOS can share a TigerBeetle cluster
+                          with other apps (empty = ids unchanged)
 
 Money rules are unchanged at this boundary: integer minor units only,
 one ledger per currency, deterministic ids (uuid5 -> UInt128) so a
@@ -19,7 +22,10 @@ retry regenerates the SAME transfer id and TigerBeetle deduplicates.
 
 from __future__ import annotations
 
+import hashlib
+import ipaddress
 import os
+import socket
 import uuid
 from typing import Callable, Optional, Sequence
 
@@ -70,6 +76,65 @@ def tb_cluster_id(env: Optional[dict] = None) -> int:
     return cid
 
 
+def resolve_addresses(addresses: Sequence[str],
+                      resolver: Callable = socket.getaddrinfo) -> list:
+    """The TigerBeetle client accepts IP:port only (a hostname is
+    ADDRESS_INVALID). Resolve hostnames, such as Kubernetes headless
+    service names, to IPv4 at connect time; IPs pass through unchanged."""
+    out = []
+    for addr in addresses:
+        host, sep, port = addr.rpartition(":")
+        if not sep:
+            host, port = addr, "3000"
+        try:
+            ipaddress.ip_address(host.strip("[]"))
+            out.append(addr if sep else f"{host}:{port}")
+            continue
+        except ValueError:
+            pass
+        try:
+            infos = resolver(host, int(port), socket.AF_INET,
+                             socket.SOCK_STREAM)
+        except (OSError, ValueError) as e:
+            raise TransportConfigError(
+                f"cannot resolve TigerBeetle replica {addr!r}: {e}") from e
+        if not infos:
+            raise TransportConfigError(
+                f"cannot resolve TigerBeetle replica {addr!r}")
+        out.append(f"{infos[0][4][0]}:{port}")
+    return out
+
+
+def tb_namespace(env: Optional[dict] = None) -> str:
+    source = env if env is not None else os.environ
+    return source.get("LIVERY_TB_NAMESPACE", "").strip()
+
+
+_U128_MAX = (1 << 128) - 1
+
+
+def _ns_id(namespace: str, kind: str, value) -> int:
+    """Id as stored in TigerBeetle. Without a namespace: the id itself
+    (accounts) or the uuid's 128 bits (transfers). With one: sha256 of
+    "namespace:kind:value", first 16 bytes, so ids from different apps
+    sharing one cluster never meet. 0 and 2^128-1 are reserved by
+    TigerBeetle and never produced."""
+    if not namespace:
+        return _id128(value) if kind == "transfer" else int(value)
+    digest = hashlib.sha256(f"{namespace}:{kind}:{value}".encode()).digest()
+    n = int.from_bytes(digest[:16], "big")
+    return n ^ 1 if n in (0, _U128_MAX) else n
+
+
+def _result_name(r, i: int) -> dict:
+    """One error entry with the result's NAME (e.g. "EXISTS",
+    "EXISTS_WITH_DIFFERENT_LEDGER"); the real client's enums print as
+    numbers, and only an exact EXISTS means "already done"."""
+    result = getattr(r, "result", r)
+    name = getattr(result, "name", None) or str(result)
+    return {"index": getattr(r, "index", i), "result": name}
+
+
 def _id128(transfer_id: str) -> int:
     """uuid5 string -> 128-bit int (TigerBeetle id type). Deterministic,
     so retries still deduplicate server-side."""
@@ -100,41 +165,51 @@ def build_production_transport(
     """
     addresses = tb_addresses(env)
     cluster_id = tb_cluster_id(env)
+    namespace = tb_namespace(env)
 
+    # Real client objects only for the real client; an injected factory
+    # (tests) gets plain dicts, whether or not the package is installed.
+    real = client_factory is None
     if client_factory is None:
         tb = _load_client_factory()
 
         def client_factory(addrs: Sequence[str], cid: int):  # noqa: F811
-            return tb.ClientSync(cluster_id=cid,
-                                 replica_addresses=list(addrs))
+            # The real client takes one comma-separated string.
+            return tb.ClientSync(
+                cluster_id=cid,
+                replica_addresses=",".join(resolve_addresses(addrs)))
 
     client = client_factory(addresses, cluster_id)
 
     def transport(request: dict) -> dict:
         op = request.get("operation")
         if op == "create_transfers":
-            return _create_transfers(client, request["transfers"])
+            return _create_transfers(client, request["transfers"], namespace,
+                                     real)
         if op == "lookup_accounts":
-            return _lookup_accounts(client, request["accounts"])
+            return _lookup_accounts(client, request["accounts"], namespace)
         if op == "create_accounts":
-            return _create_accounts(client, request["accounts"])
+            return _create_accounts(client, request["accounts"], namespace,
+                                    real)
         raise LedgerError(f"unknown ledger operation {op!r}")
 
     return transport
 
 
-def _create_transfers(client, transfers: list) -> dict:
-    try:
+def _create_transfers(client, transfers: list, namespace: str = "",
+                      real: bool = False) -> dict:
+    mk = None
+    if real:
         import tigerbeetle as tb  # type: ignore
         mk = tb.Transfer
-    except ImportError:
-        mk = None
     batch = []
     for t in transfers:
         fields = dict(
-            id=_id128(t["id"]),
-            debit_account_id=int(t["debit_account_id"]),
-            credit_account_id=int(t["credit_account_id"]),
+            id=_ns_id(namespace, "transfer", t["id"]),
+            debit_account_id=_ns_id(namespace, "account",
+                                    int(t["debit_account_id"])),
+            credit_account_id=_ns_id(namespace, "account",
+                                     int(t["credit_account_id"])),
             amount=int(t["amount"]),
             ledger=int(t["ledger"]),
             code=int(t["code"]),
@@ -151,41 +226,41 @@ def _create_transfers(client, transfers: list) -> dict:
     results = client.create_transfers(batch) or []
     # TigerBeetle returns one error entry per FAILED transfer; an empty
     # list means the whole chain posted (linked chains fail atomically).
-    errors = [{"index": getattr(r, "index", i),
-               "result": str(getattr(r, "result", r))}
-              for i, r in enumerate(results)]
+    errors = [_result_name(r, i) for i, r in enumerate(results)]
     return {"errors": errors}
 
 
-def _lookup_accounts(client, account_ids: list) -> dict:
-    try:
-        import tigerbeetle as tb  # type: ignore
-        mk = lambda i: tb.UInt128(i)  # noqa: E731
-    except ImportError:
-        mk = int
-    found = client.lookup_accounts([mk(int(a)) for a in account_ids]) or []
+def _field(obj, name: str, default=0):
+    # Real client: dataclass attributes. Test doubles: dicts.
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def _lookup_accounts(client, account_ids: list, namespace: str = "") -> dict:
+    # The real client takes plain ints (there is no tb.UInt128). Results
+    # are mapped back to the caller's account ids.
+    stored = {_ns_id(namespace, "account", int(a)): int(a)
+              for a in account_ids}
+    found = client.lookup_accounts(list(stored)) or []
     accounts = [{
-        "account_id": int(getattr(a, "id", a.get("id"))),
-        "debits_posted": int(getattr(a, "debits_posted",
-                                     a.get("debits_posted", 0))),
-        "credits_posted": int(getattr(a, "credits_posted",
-                                      a.get("credits_posted", 0))),
+        "account_id": stored.get(int(_field(a, "id")), int(_field(a, "id"))),
+        "debits_posted": int(_field(a, "debits_posted")),
+        "credits_posted": int(_field(a, "credits_posted")),
     } for a in found]
     return {"accounts": accounts}
 
 
-def _create_accounts(client, accounts: list) -> dict:
-    try:
+def _create_accounts(client, accounts: list, namespace: str = "",
+                     real: bool = False) -> dict:
+    cls = None
+    if real:
         import tigerbeetle as tb  # type: ignore
-        mk = None
         cls = tb.Account
-    except ImportError:
-        mk = "dict"
-        cls = None
     batch = []
     for a in accounts:
         fields = dict(
-            id=int(a["account_id"]),
+            id=_ns_id(namespace, "account", int(a["account_id"])),
             ledger=int(a["ledger"]),
             code=int(a["code"]),
         )
@@ -194,9 +269,7 @@ def _create_accounts(client, accounts: list) -> dict:
         else:
             batch.append(fields)
     results = client.create_accounts(batch) or []
-    errors = [{"index": getattr(r, "index", i),
-               "result": str(getattr(r, "result", r))}
-              for i, r in enumerate(results)]
+    errors = [_result_name(r, i) for i, r in enumerate(results)]
     return {"errors": errors}
 
 
@@ -212,8 +285,10 @@ def bootstrap_platform_accounts(transport: Transport) -> dict:
                } for name, account_id in ACCOUNTS.items()
                for currency, ledger_id in LEDGERS.items()]}
     response = transport(request)
+    # Only a plain EXISTS is "already done". EXISTS_WITH_DIFFERENT_LEDGER
+    # and friends mean the id belongs to something else: a real clash.
     errors = [e for e in (response.get("errors") or [])
-              if "exists" not in e["result"].lower()]
+              if str(e["result"]).upper() != "EXISTS"]
     if errors:
         raise LedgerError(f"account bootstrap failed: {errors}")
     return {"accounts": len(ACCOUNTS) * len(LEDGERS)}

@@ -1,0 +1,283 @@
+{
+ "doctype": "Workspace",
+ "name": "LiveryOS",
+ "label": "LiveryOS",
+ "title": "LiveryOS",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "getting-started",
+ "indicator_color": "",
+ "sequence_id": 0.5,
+ "for_user": "",
+ "parent_page": "",
+ "hide_custom": 0,
+ "content": "[{\"id\": \"212a3e0dab\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"b66d92aae8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rides in progress\", \"col\": 3}}, {\"id\": \"968a8f17c0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Waiting for a driver\", \"col\": 3}}, {\"id\": \"7ea4374ac6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 3}}, {\"id\": \"29fe307992\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Bookings\", \"col\": 3}}, {\"id\": \"6d01c745e8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Clients\", \"col\": 3}}, {\"id\": \"be09817350\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Chauffeurs\", \"col\": 3}}, {\"id\": \"fe9127464d\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Fleet\", \"col\": 3}}, {\"id\": \"d2177ef63f\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Lost & found\", \"col\": 3}}, {\"id\": \"2a06e05c19\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"80c91b7e07\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Everything else</b></span>\", \"col\": 12}}, {\"id\": \"9d169cfd55\", \"type\": \"card\", \"data\": {\"card_name\": \"Operations\", \"col\": 4}}, {\"id\": \"84180026af\", \"type\": \"card\", \"data\": {\"card_name\": \"Chauffeurs & fleet\", \"col\": 4}}, {\"id\": \"feeaf05055\", \"type\": \"card\", \"data\": {\"card_name\": \"Money\", \"col\": 4}}, {\"id\": \"8f04711a22\", \"type\": \"card\", \"data\": {\"card_name\": \"Partners & clients\", \"col\": 4}}]",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Livery Ride",
+   "label": "Rides in progress",
+   "doc_view": "List",
+   "color": "Blue",
+   "stats_filter": "[[\"Livery Ride\", \"status\", \"in\", [\"ASSIGNED\", \"EN_ROUTE\", \"AT_PICKUP\", \"IN_PROGRESS\"], false]]",
+   "format": "{} active"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Ride",
+   "label": "Waiting for a driver",
+   "doc_view": "List",
+   "color": "Orange",
+   "stats_filter": "[[\"Livery Ride\", \"status\", \"=\", \"QUOTED\", false]]",
+   "format": "{} to assign"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Ride",
+   "label": "Incidents",
+   "doc_view": "List",
+   "color": "Red",
+   "stats_filter": "[[\"Livery Ride\", \"incident_flag\", \"=\", 1, false]]",
+   "format": "{} flagged"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Sales Order",
+   "label": "Bookings",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Customer",
+   "label": "Clients",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Driver",
+   "label": "Chauffeurs",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Vehicle",
+   "label": "Fleet",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Lost Found",
+   "label": "Lost & found",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[[\"Livery Lost Found\", \"status\", \"not in\", [\"RETURNED\", \"CLOSED_NOT_FOUND\", \"DISPOSED\"], false]]",
+   "format": "{} open"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Operations",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 4,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Rides",
+   "link_type": "DocType",
+   "link_to": "Livery Ride",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Bookings",
+   "link_type": "DocType",
+   "link_to": "Sales Order",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Travellers",
+   "link_type": "DocType",
+   "link_to": "Livery Traveler",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Lost & found",
+   "link_type": "DocType",
+   "link_to": "Livery Lost Found",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Card Break",
+   "label": "Chauffeurs & fleet",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 3,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Chauffeurs",
+   "link_type": "DocType",
+   "link_to": "Driver",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Driver documents",
+   "link_type": "DocType",
+   "link_to": "Livery Driver Document",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Fleet",
+   "link_type": "DocType",
+   "link_to": "Vehicle",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Card Break",
+   "label": "Money",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 4,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Invoices",
+   "link_type": "DocType",
+   "link_to": "Sales Invoice",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Payments",
+   "link_type": "DocType",
+   "link_to": "Payment Entry",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Driver payouts",
+   "link_type": "DocType",
+   "link_to": "Livery Payout Batch",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Partner settlements",
+   "link_type": "DocType",
+   "link_to": "Livery Farm Settlement",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Card Break",
+   "label": "Partners & clients",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 3,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Clients",
+   "link_type": "DocType",
+   "link_to": "Customer",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Affiliate partners",
+   "link_type": "DocType",
+   "link_to": "Supplier",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Event outbox",
+   "link_type": "DocType",
+   "link_to": "Livery Event Outbox",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-13 09:00:00.000000",
+ "modified": "2026-12-13 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace"
+}

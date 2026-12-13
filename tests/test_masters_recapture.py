@@ -41,7 +41,7 @@ def test_import_drivers_creates_masters_with_machine_readable_expiry():
     docs = fr.get_all("Driver", filters={})
     assert len(docs) == 2
     d = [x for x in docs if x.name == "GA-lisboa_prime-PT-12345"][0]
-    assert d.license_expiry_date == "2027-06-01"
+    assert d.expiry_date == "2027-06-01"
     assert d.livery_medical_expiry == "2027-01-15"
     assert d.livery_market == "PT"
     assert d.livery_vehicle_plate == "12-AB-34"

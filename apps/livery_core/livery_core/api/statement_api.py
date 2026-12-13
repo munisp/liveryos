@@ -41,8 +41,8 @@ def configure_auth(store: ServiceKeyStore | None) -> None:
 def _import_frappe(fr):
     if fr is not None:
         return fr
-    import frappe  # noqa: PLC0415 — bench only
-    return frappe
+    from ..bench_compat import bench  # noqa: PLC0415 — bench only
+    return bench()
 
 
 def _whitelist_post(fn):
@@ -102,6 +102,8 @@ def _doc_to_settlement(doc) -> FarmSettlement:
     if isinstance(at, str):
         at = datetime.fromisoformat(at).replace(
             tzinfo=timezone.utc) if at else datetime.now(timezone.utc)
+    elif at is not None and at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)  # Frappe returns naive datetimes
     return FarmSettlement(
         booking_ref=doc.booking_ref,
         tenant=doc.tenant,

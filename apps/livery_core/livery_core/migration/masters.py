@@ -66,8 +66,8 @@ def import_drivers(rows: list[dict], *, tenant: str, market: str,
     name/full_name, phone, license_no/licence, license_expiry,
     medical_expiry, vehicle_plate/plate, vehicle_class/class."""
     if fr is None:
-        import frappe  # type: ignore
-        fr = frappe
+        from ..bench_compat import bench
+        fr = bench()
     report = MastersReport(tenant=tenant)
     for i, row in enumerate(rows, start=2):  # row 1 = header
         try:
@@ -123,7 +123,7 @@ def _load_driver(fr, row: dict, *, tenant: str, market: str, batch_id: str,
         "full_name": full_name,
         "cell_number": phone,
         "license_number": license_no,
-        "license_expiry_date": license_expiry.isoformat() if license_expiry else None,
+        "expiry_date": license_expiry.isoformat() if license_expiry else None,
         "livery_medical_expiry": medical_expiry.isoformat() if medical_expiry else None,
         "livery_market": market,
         "livery_vehicle_plate": _col(row, "vehicle_plate", "plate"),

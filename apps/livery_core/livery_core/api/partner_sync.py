@@ -36,8 +36,8 @@ class SyncNotConfigured(RuntimeError):
 def _import_frappe(fr):
     if fr is not None:
         return fr
-    import frappe  # noqa: PLC0415 — bench only
-    return frappe
+    from ..bench_compat import bench  # noqa: PLC0415 — bench only
+    return bench()
 
 
 def _conf(fr) -> "tuple[str, str]":
