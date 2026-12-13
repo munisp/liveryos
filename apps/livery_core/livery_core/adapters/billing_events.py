@@ -47,8 +47,12 @@ def on_payment(doc, method=None):  # pragma: no cover — bench only
     if booking_id:
         # payload is a plain dict; enrich rather than change the shape —
         # CE keys its projection on booking_id when present.
+        # CE's projector reads invoice_id + amount_minor (the booked
+        # amount, matched exactly) — name them as it expects.
         object.__setattr__(event, "payload",
-                           {**event.payload, "booking_id": booking_id})
+                           {**event.payload, "booking_id": booking_id,
+                            "invoice_id": invoice or doc.name,
+                            "amount_minor": event.payload["paid_minor"]})
     _emit(event)
 
 

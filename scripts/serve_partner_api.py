@@ -41,6 +41,7 @@ from livery_core.adapters.outbox import (dispatch_batch,  # noqa: E402
 from livery_core.bridge import (Estimation, InMemoryBookingStore,  # noqa: E402
                                 InMemoryQuoteStore, JwksVerifier,
                                 PartnerFlow, make_partner_app)
+from livery_core.bridge.erp_sync import ErpSync, bench_poster  # noqa: E402
 from livery_core.funds.idempotency import (IdempotencyGuard,  # noqa: E402
                                            InMemoryIdemStore)
 
@@ -132,6 +133,34 @@ def main():
               flush=True)
 
     sink = build_outbox_sink(seam)
+    # ERPNext hand-off: every farmed-in booking also becomes a draft Sales
+    # Order + Livery Ride on the bench (ops' desk). Off unless configured.
+    erp_url = os.environ.get("LIVERYOS_ERP_URL", "")
+    erp_key = os.environ.get("LIVERYOS_ERP_API_KEY", "")
+    erp_secret = os.environ.get("LIVERYOS_ERP_API_SECRET", "")
+    if erp_url and erp_key and erp_secret:
+        def enrich(payload):
+            quote = quote_store.get(payload.get("quote_id", ""))
+            booking = booking_store.get(payload["booking_id"])
+            return {"pickup_at": (quote.intake or {}).get("pickup_at", "")
+                    if quote else "",
+                    "correlation_id": booking.correlation_id if booking
+                    else ""}
+        erp = ErpSync(bench_poster(
+            erp_url, erp_key, erp_secret,
+            host_header=os.environ.get("LIVERYOS_ERP_SITE", "")),
+            enrich=enrich).start()
+        base_sink = sink
+
+        def sink(row, _base=base_sink, _erp=erp):
+            _base(row)
+            _erp.offer(row)
+        if hasattr(base_sink, "pending"):      # in-memory drain reads these
+            sink.pending, sink.lock = base_sink.pending, base_sink.lock
+        print(f"[erp] farm-in bookings -> {erp_url}", flush=True)
+    else:
+        print("[erp] LIVERYOS_ERP_URL/_API_KEY/_API_SECRET unset — "
+              "bookings are NOT copied to ERPNext", flush=True)
     flow = PartnerFlow(
         estimator=lambda p, d: Estimation(base_minor=DEV_BASE_MINOR,
                                           pickup_lat=0.0, pickup_lng=0.0),

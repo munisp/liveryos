@@ -59,6 +59,19 @@ def _find_ride(fr, booking_id: str) -> Optional[str]:
     return rows[0] if rows else None
 
 
+def to_site_local(pickup_at: str, tz_name: str) -> str:
+    """Partner pickup time -> the bench's "YYYY-MM-DD HH:MM:SS" in the
+    site's timezone. A zone-less value is taken as already site-local."""
+    if not pickup_at:
+        return ""
+    from datetime import datetime  # noqa: PLC0415
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+    dt = datetime.fromisoformat(pickup_at.replace("Z", "+00:00"))
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(ZoneInfo(tz_name)).replace(tzinfo=None)
+    return dt.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
                          amount_minor: int, currency: str,
                          correlation_id: str = "", pickup_at: str = "",

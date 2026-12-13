@@ -21,14 +21,14 @@
       "fieldname": "case_id",
       "fieldtype": "Data",
       "label": "Case ID",
-      "reqd": 1,
+      "description": "Filled in automatically when left blank",
       "unique": 1
     },
     {
       "fieldname": "tenant",
       "fieldtype": "Data",
       "label": "Tenant",
-      "reqd": 1
+      "description": "Taken from the ride when left blank"
     },
     {
       "fieldname": "ride",
@@ -66,7 +66,7 @@
       "fieldname": "reported_at",
       "fieldtype": "Datetime",
       "label": "Reported At",
-      "reqd": 1
+      "default": "Now"
     },
     {
       "fieldname": "matched_case",

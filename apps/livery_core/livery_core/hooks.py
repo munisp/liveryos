@@ -22,7 +22,7 @@ website_context = {
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]
-after_migrate = ["livery_core.setup.branding.apply"]
+after_migrate = ["livery_core.setup.branding.apply", "livery_core.setup.roles.apply"]
 
 # DocType CRUD events → domain events (report Ch. 5 §5.2.3 event catalog).
 # Adapter modules translate DocType payloads into the canonical event shapes

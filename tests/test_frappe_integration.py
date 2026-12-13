@@ -33,8 +33,9 @@ CONF = {"livery_ce_webhook_url": "https://ce.example/webhooks/liveryos",
         "livery_farm_in_item": "Chauffeur Service"}
 
 
-def ev(event_id="evt_am_1", **payload):
-    e = events.Event("booking.created", "lisboa_prime", NOW, payload)
+def ev(event_id="evt_am_1", type_="booking.created", **payload):
+    payload.setdefault("booking_id", "bk_am")   # CE only takes its bookings
+    e = events.Event(type_, "lisboa_prime", NOW, payload)
     object.__setattr__(e, "event_id", event_id)
     return e
 
@@ -94,9 +95,23 @@ def test_emit_dispatch_publish_cycle():
     summary = dispatch_pending(fr=fr, now=NOW,
                                deliver=lambda row: sent.append(row.event_id))
     assert summary == {"delivered": 1, "failed_retryable": 0,
-                       "dead_lettered": 0}
+                       "dead_lettered": 0, "skipped": 0}
     assert sent == ["evt_am_1"]
     assert stats(fr=fr) == {"pending": 0, "published": 1, "dead": 0}
+
+
+def test_events_concierge_does_not_take_are_skipped_not_sent():
+    fr = fake_frappe.make_frappe(conf=CONF)
+    emit(ev("evt_desk", booking_id=""), fr=fr)           # desk-made ride
+    emit(ev("evt_issued", type_="invoice.issued"), fr=fr)  # not a CE topic
+    sent = []
+    summary = dispatch_pending(fr=fr, now=NOW,
+                               deliver=lambda row: sent.append(row.event_id))
+    assert sent == [] and summary["skipped"] == 2
+    assert stats(fr=fr) == {"pending": 0, "published": 0, "dead": 0}
+    for name in ("evt_desk", "evt_issued"):
+        d = fr.get_doc("Livery Event Outbox", name)
+        assert d.status == "Skipped" and d.last_error.startswith("not sent")
 
 
 def test_backoff_dead_letter_and_requeue():

@@ -23,13 +23,14 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional
 
-from .outbox import (DEFAULT_MAX_ATTEMPTS, DeliveryError, OutboxRow,
+from .outbox import (DEFAULT_MAX_ATTEMPTS, DeliveryError, OutboxRow, ce_skip_reason,
                      backoff_seconds, dispatch_batch, webhook_deliver)
 
 OUTBOX_DOCTYPE = "Livery Event Outbox"
 STATUS_PENDING = "Pending"
 STATUS_PUBLISHED = "Published"
 STATUS_DEAD = "Dead"
+STATUS_SKIPPED = "Skipped"   # never for Concierge (see outbox.ce_skip_reason)
 
 
 class OutboxNotWired(RuntimeError):
@@ -70,10 +71,15 @@ def emit(event, *, fr=None) -> str:
 # --- drain -----------------------------------------------------------------
 
 def _doc_to_row(doc) -> OutboxRow:
+    # Stored as naive UTC (emit writes UTC). The bench hands DB values back
+    # as naive datetimes: tag them UTC too, or occurred_at goes out without
+    # a zone and CE (RFC 3339 only) rejects every event.
     def dt(v):
-        if v is None or isinstance(v, datetime):
+        if v is None:
             return v
-        return datetime.fromisoformat(str(v)).replace(tzinfo=timezone.utc)
+        if not isinstance(v, datetime):
+            v = datetime.fromisoformat(str(v))
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
     row = OutboxRow(
         event_id=doc.event_id, type=doc.type, tenant=doc.tenant,
         payload=json.loads(doc.payload), occurred_at=dt(doc.occurred_at),
@@ -134,8 +140,18 @@ def dispatch_pending(*, deliver: Optional[Callable] = None, limit: int = 50,
                                      "%Y-%m-%d %H:%M:%S")],
                                  },
                         pluck="name", limit=limit)
-    docs = [fr.get_doc(OUTBOX_DOCTYPE, n) for n in dict.fromkeys(names)]
-    rows = [_doc_to_row(d) for d in docs]
+    docs, rows, skipped = [], [], 0
+    for n in dict.fromkeys(names):
+        doc = fr.get_doc(OUTBOX_DOCTYPE, n)
+        row = _doc_to_row(doc)
+        reason = ce_skip_reason(row)
+        if reason:
+            doc.status = STATUS_SKIPPED
+            doc.last_error = reason
+            doc.save(ignore_permissions=True)
+            skipped += 1
+            continue
+        docs.append(doc); rows.append(row)
     summary = dispatch_batch(rows, deliver, now=now)
     for doc, row in zip(docs, rows):
         _write_back(doc, row, now)
@@ -146,7 +162,8 @@ def dispatch_pending(*, deliver: Optional[Callable] = None, limit: int = 50,
                        "list filtered status=Dead"})
     return {"delivered": summary.delivered,
             "failed_retryable": summary.failed_retryable,
-            "dead_lettered": summary.dead_lettered}
+            "dead_lettered": summary.dead_lettered,
+            "skipped": skipped}
 
 
 def requeue_dead(event_id: str, *, fr=None) -> bool:
