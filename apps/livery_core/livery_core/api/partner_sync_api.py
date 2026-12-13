@@ -31,12 +31,14 @@ def _bridge_only() -> None:
 @frappe.whitelist(methods=["POST"])
 def farm_in(booking_id: str, tenant: str, quote_id: str,
             amount_minor: int, currency: str,
-            correlation_id: str = "", pickup_at: str = "") -> dict:
+            correlation_id: str = "", pickup_at: str = "",
+            pickup_address: str = "", dropoff_address: str = "") -> dict:
     _bridge_only()
     return partner_sync.sync_farm_in_booking(
         booking_id=booking_id, tenant=tenant, quote_id=quote_id,
         amount_minor=int(amount_minor), currency=currency,
         correlation_id=correlation_id,
+        pickup_address=pickup_address, dropoff_address=dropoff_address,
         pickup_at=partner_sync.to_site_local(
             pickup_at, frappe.utils.get_system_timezone()))
 

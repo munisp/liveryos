@@ -166,8 +166,10 @@ def main():
         def enrich(payload):
             quote = quote_store.get(payload.get("quote_id", ""))
             booking = booking_store.get(payload["booking_id"])
-            return {"pickup_at": (quote.intake or {}).get("pickup_at", "")
-                    if quote else "",
+            intake = (quote.intake or {}) if quote else {}
+            return {"pickup_at": intake.get("pickup_at", ""),
+                    "pickup_address": intake.get("pickup", ""),
+                    "dropoff_address": intake.get("dropoff", ""),
                     "correlation_id": booking.correlation_id if booking
                     else ""}
         erp = ErpSync(bench_poster(
