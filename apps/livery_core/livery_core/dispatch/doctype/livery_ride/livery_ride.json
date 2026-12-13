@@ -259,7 +259,8 @@
    "label": "Settlement",
    "options": "PENDING\nSETTLED",
    "default": "PENDING",
-   "description": "SETTLED once the client's money is in. Only settled, finished rides count towards an instant payout."
+   "description": "Set automatically: SETTLED when the invoice for this booking is paid, PENDING again if the payment is cancelled. Only settled, finished rides count towards an instant payout.",
+   "read_only": 1
   },
   {
    "fieldname": "trace_section",
@@ -324,7 +325,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-13 15:00:00.000000",
+ "modified": "2026-12-13 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Dispatch",
  "name": "Livery Ride",
