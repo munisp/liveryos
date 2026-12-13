@@ -62,9 +62,11 @@ def assert_transition(current: str, target: str) -> None:
     if current == target:
         return
     if not can_transition(current, target):
+        nxt = sorted(LEGAL_TRANSITIONS.get(current, ()))
         raise IllegalTransition(
-            f"ride cannot go {current} -> {target} — legal next states: "
-            f"{sorted(LEGAL_TRANSITIONS.get(current, ())) or 'none (terminal)'}")
+            f"ride cannot go {current} -> {target}. "
+            + (f"From {current} it can only go to {' or '.join(nxt)}."
+               if nxt else f"{current} is final: the status cannot change."))
 
 
 try:

@@ -22,7 +22,7 @@ website_context = {
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]
-after_migrate = ["livery_core.setup.branding.apply"]
+after_migrate = ["livery_core.setup.branding.apply", "livery_core.setup.roles.apply"]
 
 # DocType CRUD events → domain events (report Ch. 5 §5.2.3 event catalog).
 # Adapter modules translate DocType payloads into the canonical event shapes
@@ -33,11 +33,21 @@ doc_events = {
         "on_submit": "livery_core.adapters.booking_events.on_submit",
         "on_cancel": "livery_core.adapters.booking_events.on_cancel",
     },
+    # Ride settlement follows the invoice (dispatch/settlement.py): a paid
+    # invoice settles its rides, a cancelled payment puts them back to PENDING.
     "Sales Invoice": {
-        "on_submit": "livery_core.adapters.billing_events.on_submit",
+        "on_submit": ["livery_core.adapters.billing_events.on_submit",
+                      "livery_core.dispatch.settlement.on_sales_invoice"],
+        "on_cancel": "livery_core.dispatch.settlement.on_sales_invoice",
     },
     "Payment Entry": {
-        "on_submit": "livery_core.adapters.billing_events.on_payment",
+        "on_submit": ["livery_core.adapters.billing_events.on_payment",
+                      "livery_core.dispatch.settlement.on_payment_entry"],
+        "on_cancel": "livery_core.dispatch.settlement.on_payment_entry",
+    },
+    "Journal Entry": {
+        "on_submit": "livery_core.dispatch.settlement.on_journal_entry",
+        "on_cancel": "livery_core.dispatch.settlement.on_journal_entry",
     },
     "Livery Ride": {
         # dispatch lifecycle → trip.status_changed / trip.assigned for

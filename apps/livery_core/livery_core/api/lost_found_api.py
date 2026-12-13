@@ -36,15 +36,33 @@ def _whitelist(fn, methods=("POST",)):
         return fn
 
 
-def _doc_to_case(d) -> LostFoundCase:
+def _site_tz(fr) -> str:
+    try:
+        return fr.utils.get_system_timezone() or "UTC"
+    except Exception:  # noqa: BLE001 — test doubles without utils
+        return "UTC"
+
+
+def _doc_to_case(d, tz: str = "UTC") -> LostFoundCase:
+    """reported_at is stored in site time (what the desk shows); `tz`
+    names that zone so the case — and its CE event — carry true UTC."""
     at = d.reported_at
     if isinstance(at, str):
-        at = datetime.fromisoformat(at).replace(tzinfo=timezone.utc)
+        at = datetime.fromisoformat(at)
+    if isinstance(at, datetime) and at.tzinfo is None:
+        from zoneinfo import ZoneInfo  # noqa: PLC0415
+        at = at.replace(tzinfo=ZoneInfo(tz)).astimezone(timezone.utc)
     return LostFoundCase(
         case_id=d.case_id, tenant=d.tenant, ride=d.ride,
         reporter=d.reporter, status=d.status, description=d.description,
         reported_at=at, contact=d.contact or "",
         matched_case=d.matched_case or None)
+
+
+def _site_time(fr, at: datetime) -> str:
+    """UTC instant -> the site-time string Datetime fields hold."""
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+    return at.astimezone(ZoneInfo(_site_tz(fr))).strftime("%Y-%m-%d %H:%M:%S")
 
 
 @_whitelist
@@ -69,7 +87,7 @@ def report_case(tenant: str, ride: str, reporter: str, status: str,
         "case_id": case.case_id,
         "tenant": tenant, "ride": ride, "reporter": reporter,
         "status": status, "description": description,
-        "reported_at": case.reported_at.strftime("%Y-%m-%d %H:%M:%S"),
+        "reported_at": _site_time(fr, case.reported_at),
         "contact": contact, "matched_case": "",
     }).insert(ignore_permissions=True)
     fr.logger("livery.lostfound").info(
@@ -94,11 +112,17 @@ def _notify_ce_incident(fr, case: LostFoundCase) -> None:
             booking_id = rows[0] if rows else ""
         except Exception:
             booking_id = ""
-        frappe_outbox.emit(incident_reported(
+        event = incident_reported(
             case.tenant, case_id=case.case_id, ride=case.ride,
             reporter=case.reporter, status=case.status,
             description=case.description, booking_id=booking_id,
-            occurred_at=case.reported_at), fr=fr)
+            occurred_at=case.reported_at)
+        # The doc's after_insert already sent it when the case came in
+        # through report_case: the id is deterministic, so skip a repeat.
+        if fr.get_all(frappe_outbox.OUTBOX_DOCTYPE,
+                      filters={"name": event.event_id}, limit=1):
+            return
+        frappe_outbox.emit(event, fr=fr)
     except Exception as e:  # noqa: BLE001 — degrade, never block the case
         fr.logger("livery.lostfound").error(
             {"outbox_emit_failed": str(e), "event_type": "incident.reported"})

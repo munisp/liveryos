@@ -53,6 +53,28 @@ def backoff_seconds(attempts: int) -> int:
 Deliver = Callable[[OutboxRow], None]  # raise DeliveryError on non-ack
 
 
+# Concierge Engine (the only outbox subscriber) projects booking lifecycles it
+# farmed in, keyed on booking_id; anything else it refuses (422 / 400), and a
+# refused row would retry until it dead-letters. So rides made by hand in the
+# desk (no booking_id) and topics CE has no use for are skipped, not sent.
+CE_BOOKING_TOPICS = frozenset({"booking.created", "trip.assigned",
+                               "trip.status_changed", "invoice.paid",
+                               "incident.reported"})
+CE_OPEN_TOPICS = frozenset({"partnerlead.submitted",
+                            "affiliate.statement_ready"})
+
+
+def ce_skip_reason(row: OutboxRow) -> Optional[str]:
+    """None when Concierge takes this event; otherwise why it is not sent."""
+    if row.type in CE_OPEN_TOPICS:
+        return None
+    if row.type not in CE_BOOKING_TOPICS:
+        return f"not sent: Concierge does not take {row.type} events"
+    if not (row.payload or {}).get("booking_id"):
+        return "not sent: not a Concierge booking (no booking_id)"
+    return None
+
+
 @dataclass
 class DispatchSummary:
     delivered: int = 0
@@ -100,10 +122,22 @@ def webhook_deliver(url: str, secret: str,
     import json
     import urllib.request
 
+    import urllib.error
+
     def _default_transport(u: str, headers: dict, body: bytes) -> int:
+        # urlopen raises on non-2xx and on network failure; both must be a
+        # DeliveryError (retry / dead-letter), never an escape that aborts
+        # the whole batch. The subscriber's reply is kept as the reason.
         req = urllib.request.Request(u, data=body, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=10) as r:
-            return r.status
+        try:
+            # CE opens incident cases with AI triage (~10 s): allow for it.
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            reply = e.read()[:200].decode("utf-8", "replace").strip()
+            raise DeliveryError(f"subscriber returned {e.code}: {reply}") from e
+        except (urllib.error.URLError, OSError) as e:
+            raise DeliveryError(f"subscriber unreachable: {e}") from e
 
     send = transport or _default_transport
 

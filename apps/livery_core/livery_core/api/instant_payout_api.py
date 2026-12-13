@@ -22,6 +22,7 @@ from ..funds.instant_payouts import (
     LimitConfig,
     batch_adjustment_for_instant,
     compensate_failed,
+    FINISHED_RIDE_STATES,
     compute_eligible,
     process_instant_payout,
     request_instant_payout,
@@ -100,23 +101,26 @@ def _to_doc_data(payout: InstantPayout) -> dict:
 
 
 def _eligible_rides(fr, driver_id: str, currency: str) -> list[dict]:
-    """Fetch completed+settled rides for the driver in the currency."""
-    docs = fr.get_all(RIDE_DOCTYPE, filters={
-        "driver_id": driver_id,
-        "status": "COMPLETED",
-    })
+    """Finished rides (COMPLETED or INVOICED) for the driver, in the shape
+    compute_eligible expects. Livery Ride links the chauffeur in `driver`
+    (a Driver record); the domain calls it driver_id."""
+    names = fr.get_all(RIDE_DOCTYPE, filters={
+        "driver": driver_id,
+        "currency": currency,
+        "status": ["in", sorted(FINISHED_RIDE_STATES)],
+    }, pluck="name")
     out = []
-    for d in docs:
-        doc = fr.get_doc(RIDE_DOCTYPE, d.name)
-        if doc and getattr(doc, "currency", "") == currency:
-            if getattr(doc, "settlement_status", "") == "SETTLED":
-                out.append({
-                    "driver_id": doc.driver_id,
-                    "currency": doc.currency,
-                    "status": doc.status,
-                    "settlement_status": getattr(doc, "settlement_status", ""),
-                    "driver_earning_minor": int(getattr(doc, "driver_earning_minor", 0)),
-                })
+    for name in names:
+        doc = fr.get_doc(RIDE_DOCTYPE, name)
+        if doc is None:
+            continue
+        out.append({
+            "driver_id": doc.driver,
+            "currency": doc.currency,
+            "status": doc.status,
+            "settlement_status": getattr(doc, "settlement_status", "") or "",
+            "driver_earning_minor": int(getattr(doc, "driver_earning_minor", 0) or 0),
+        })
     return out
 
 

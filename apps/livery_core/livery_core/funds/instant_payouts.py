@@ -27,6 +27,11 @@ from .payouts import EarningLine, PayoutError
 
 INSTANT_PAYOUT_VERSION = "instant_payout/1.0"
 
+# A ride is the driver's finished work once COMPLETED; it stays so after the
+# client is invoiced (INVOICED). Counting only COMPLETED made the earning
+# vanish the moment the ride was billed.
+FINISHED_RIDE_STATES = frozenset({"COMPLETED", "INVOICED"})
+
 LEGAL_INSTANT_TRANSITIONS = {
     "REQUESTED": {"PROCESSING", "REJECTED"},
     "PROCESSING": {"PAID", "FAILED", "REJECTED"},
@@ -117,9 +122,9 @@ def compute_eligible(
 ) -> int:
     """Return the eligible minor-unit amount for an instant payout.
 
-    Only rides with status COMPLETED and settlement_status SETTLED
-    count.  Already-batched amounts and prior instant payouts (PAID
-    or PROCESSING) are subtracted so a driver is never double-paid.
+    Only finished rides (COMPLETED or INVOICED) with settlement_status SETTLED
+    count.  Already-batched amounts and prior instant payouts (REQUESTED,
+    PROCESSING or PAID) are subtracted so a driver is never double-paid.
     """
     eligible = 0
     for ride in rides:
@@ -127,7 +132,7 @@ def compute_eligible(
             continue
         if ride.get("currency") != currency:
             continue
-        if ride.get("status") != "COMPLETED":
+        if ride.get("status") not in FINISHED_RIDE_STATES:
             continue
         if ride.get("settlement_status") != "SETTLED":
             continue
@@ -142,7 +147,9 @@ def compute_eligible(
 
     for ip in prior_instant_payouts:
         if ip.driver_id == driver_id and ip.currency == currency:
-            if ip.status in ("PAID", "PROCESSING"):
+            # a waiting request holds its money too: otherwise a request left
+            # unprocessed overnight could be claimed again the next day
+            if ip.status in ("REQUESTED", "PROCESSING", "PAID"):
                 eligible -= ip.gross_minor
             elif ip.status == "FAILED":
                 # failed payouts were compensated back — no deduction

@@ -34,6 +34,11 @@ def on_update(doc, method=None):  # pragma: no cover — bench only
                              events._now(), {
                                  "ride": doc.name, "status": status})
     if booking_id:
-        object.__setattr__(event, "payload",
-                           {**event.payload, "booking_id": booking_id})
+        extra = {"booking_id": booking_id}
+        if event.type == "trip.assigned":
+            # CE's projector reads driver_id + vehicle_plate (ERPNext's
+            # Vehicle is named by its plate).
+            extra.update(driver_id=event.payload.get("driver", ""),
+                         vehicle_plate=event.payload.get("vehicle", ""))
+        object.__setattr__(event, "payload", {**event.payload, **extra})
     _emit(event)
