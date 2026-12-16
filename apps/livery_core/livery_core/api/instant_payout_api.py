@@ -304,10 +304,35 @@ def my_eligible(driver_id: str, currency: str, *, fr=None) -> dict:
             "eligible_minor": eligible}
 
 
+# Instant-payout limits per currency, in minor units. The old fixed defaults (per request 20000, per day
+# 50000) meant EUR 200 but only NGN 200 a request. Site config `livery_instant_payout_limits` overrides
+# them per currency, e.g. {"NGN": {"per_amount_cap_minor": 10000000}}.
+DEFAULT_PAYOUT_LIMITS = {
+    "NGN": {"per_amount_cap_minor": 10_000_000, "per_day_cap_minor": 25_000_000, "min_balance_minor": 50_000},
+    "EUR": {"per_amount_cap_minor": 50_000, "per_day_cap_minor": 100_000, "min_balance_minor": 500},
+}
+_LIMIT_KEYS = ("per_amount_cap_minor", "per_day_cap_minor", "min_balance_minor",
+               "fee_flat_minor", "fee_pct_bps")
+
+
+def payout_limits(currency: str, site_config: "dict | None" = None) -> dict:
+    """The limits that apply to a payout in currency: built-in defaults, then the site's own."""
+    cur = (currency or "").upper()
+    out = dict(DEFAULT_PAYOUT_LIMITS.get(cur, {}))
+    own = ((site_config or {}).get("livery_instant_payout_limits") or {}).get(cur) or {}
+    for k in _LIMIT_KEYS:
+        v = own.get(k)
+        if isinstance(v, int) and not isinstance(v, bool) and v >= 0:
+            out[k] = v
+    return out
+
+
 @_whitelist
 def request_endpoint(tenant: str, driver_id: str, currency: str,
                      gross_minor: int) -> dict:
-    return request(tenant, driver_id, currency, gross_minor)
+    import frappe  # noqa: PLC0415 bench only
+    return request(tenant, driver_id, currency, gross_minor,
+                   **payout_limits(currency, dict(frappe.conf)))
 
 
 @_whitelist

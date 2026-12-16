@@ -40,16 +40,32 @@ def _import_frappe(fr):
     return bench()
 
 
-def _conf(fr) -> "tuple[str, str]":
+def _conf(fr, currency: str = "") -> "tuple[str, str]":
     """(farm-in Customer, service Item). Both must exist as masters;
-    guessing them is how phantom revenue enters the ledger."""
-    customer = (fr.conf.get("livery_farm_in_customer") or "").strip()
+    guessing them is how phantom revenue enters the ledger. ERPNext ties a
+    customer to one receivable currency, so a market billed in another
+    currency names its own customer: livery_farm_in_customers =
+    {"EUR": "..."}; other currencies use livery_farm_in_customer."""
+    by_currency = fr.conf.get("livery_farm_in_customers") or {}
+    customer = (by_currency.get(currency) if isinstance(by_currency, dict) else "") \
+        or fr.conf.get("livery_farm_in_customer") or ""
+    customer = customer.strip()
     item = (fr.conf.get("livery_farm_in_item") or "").strip()
     if not customer or not item:
         raise SyncNotConfigured(
             "livery_farm_in_customer / livery_farm_in_item unset in site "
             "config — farm-in sync refuses to invent masters")
     return customer, item
+
+
+def _company_for(fr, tenant: str) -> str:
+    """ERPNext company that runs a tenant's rides. A tenant in another
+    country books under its own company (livery_tenant_companies =
+    {"lisboa_prime": "..."}); others use the site's default company."""
+    by_tenant = fr.conf.get("livery_tenant_companies") or {}
+    if not isinstance(by_tenant, dict):
+        return ""
+    return (by_tenant.get(tenant) or "").strip()
 
 
 def _find_ride(fr, booking_id: str) -> Optional[str]:
@@ -75,12 +91,15 @@ def to_site_local(pickup_at: str, tz_name: str) -> str:
 def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
                          amount_minor: int, currency: str,
                          correlation_id: str = "", pickup_at: str = "",
+                         pickup_address: str = "", dropoff_address: str = "",
                          fr=None) -> dict:
     """CE-farmed booking -> Livery Ride + draft Sales Order (idempotent).
 
     pickup_at ("YYYY-MM-DD HH:MM:SS") is the partner's pickup time; without
     one the ride is booked for now. ERPNext needs the order's delivery date
     and the ride needs a pickup time, so neither may be empty.
+    pickup_address / dropoff_address are the partner's own text for the
+    trip, so ops see where to go without opening Concierge.
 
     Returns {"ride": name, "sales_order": name, "created": bool}."""
     fr = _import_frappe(fr)
@@ -89,12 +108,14 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
         ride = fr.get_doc("Livery Ride", existing)
         return {"ride": ride.name, "sales_order": ride.sales_order,
                 "created": False}
-    customer, item = _conf(fr)
+    customer, item = _conf(fr, currency)
     if not pickup_at:
         from datetime import datetime  # noqa: PLC0415
         pickup_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    company = _company_for(fr, tenant)
     so = fr.get_doc({
         "doctype": "Sales Order",
+        **({"company": company} if company else {}),
         "customer": customer,
         "currency": currency,
         "delivery_date": pickup_at[:10],
@@ -109,6 +130,8 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
         "status": "QUOTED",
         "service_class": "farm_in",
         "pickup_at": pickup_at,
+        "pickup_address": pickup_address,
+        "dropoff_address": dropoff_address,
         "currency": currency,
         "quoted_minor": amount_minor,
         "direction": "farm_in",

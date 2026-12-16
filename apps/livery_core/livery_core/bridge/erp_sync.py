@@ -51,6 +51,8 @@ def farm_in_form(tenant: str, payload: dict) -> dict:
         "currency": payload["currency"],
         "correlation_id": payload.get("correlation_id", ""),
         "pickup_at": iso_pickup(payload.get("pickup_at", "")),
+        "pickup_address": payload.get("pickup_address", ""),
+        "dropoff_address": payload.get("dropoff_address", ""),
     }
 
 
@@ -80,7 +82,7 @@ class ErpSync:
                  sleep: Callable[[float], None] = time.sleep,
                  enrich: Optional[Callable[[dict], dict]] = None):
         """enrich(payload) adds what booking.created does not carry
-        (pickup_at, correlation_id) from the edge's own quote/booking
+        (pickup time and addresses, correlation_id) from the edge's own quote/booking
         stores — the CE event contract itself stays unchanged."""
         self._post, self._max, self._base = post, max_attempts, base_delay
         self._enrich = enrich or (lambda p: p)

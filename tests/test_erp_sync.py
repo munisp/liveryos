@@ -35,7 +35,8 @@ def test_form_fields():
     f = farm_in_form("lagos_vip", PAYLOAD)
     assert f == {"booking_id": "bk_1", "tenant": "lagos_vip", "quote_id": "q_1",
                  "amount_minor": "4500000", "currency": "NGN",
-                 "correlation_id": "c_1", "pickup_at": "2026-12-14T08:30:00+00:00"}
+                 "correlation_id": "c_1", "pickup_at": "2026-12-14T08:30:00+00:00",
+                 "pickup_address": "", "dropoff_address": ""}
 
 
 def test_only_booking_created_is_queued():
@@ -51,12 +52,16 @@ def test_enrich_fills_pickup_from_the_edge_stores():
     sync = ErpSync(lambda f: sent.append(f) or {}, log=quiet,
                    enrich=lambda p: {"pickup_at": datetime(
                        2026, 12, 14, 8, 30, tzinfo=timezone.utc),
+                       "pickup_address": "Aeroporto de Lisboa",
+                       "dropoff_address": "Avenida da Liberdade 185",
                        "correlation_id": "c_9"})
     bare = {k: PAYLOAD[k] for k in ("booking_id", "quote_id",
                                      "amount_minor", "currency")}
     sync.deliver_one("lagos_vip", bare)
     assert sent[0]["pickup_at"] == "2026-12-14T08:30:00+00:00"
     assert sent[0]["correlation_id"] == "c_9"
+    assert sent[0]["pickup_address"] == "Aeroporto de Lisboa"
+    assert sent[0]["dropoff_address"] == "Avenida da Liberdade 185"
 
 
 def test_retries_then_succeeds():

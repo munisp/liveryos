@@ -174,6 +174,38 @@ def test_build_deliver_signs_real_envelope():
 
 # --- bi-directional partner sync --------------------------------------------
 
+def test_farm_in_bills_each_currency_to_its_own_customer():
+    fr = fake_frappe.make_frappe(conf={**CONF, "livery_farm_in_customers":
+                                       {"EUR": "Concierge Engine (EUR)"}})
+    eur = partner_sync.sync_farm_in_booking(
+        booking_id="bk_eur", tenant="lisboa_prime", quote_id="q", amount_minor=9500,
+        currency="EUR", fr=fr)
+    ngn = partner_sync.sync_farm_in_booking(
+        booking_id="bk_ngn", tenant="lagos_vip", quote_id="q", amount_minor=4500000,
+        currency="NGN", fr=fr)
+    so_eur = fr.get_doc("Sales Order", eur["sales_order"])
+    so_ngn = fr.get_doc("Sales Order", ngn["sales_order"])
+    assert (so_eur.customer, so_eur.currency) == ("Concierge Engine (EUR)", "EUR")
+    assert so_ngn.customer == "Concierge Engine (farm-in)"
+
+
+def test_farm_in_books_a_tenant_under_its_own_company_with_addresses():
+    fr = fake_frappe.make_frappe(conf={**CONF, "livery_tenant_companies":
+                                       {"lisboa_prime": "Lisboa Prime Lda"}})
+    pt = partner_sync.sync_farm_in_booking(
+        booking_id="bk_pt", tenant="lisboa_prime", quote_id="q", amount_minor=9500,
+        currency="EUR", pickup_address="Aeroporto de Lisboa (LIS)",
+        dropoff_address="Avenida da Liberdade 185, Lisboa", fr=fr)
+    ng = partner_sync.sync_farm_in_booking(
+        booking_id="bk_ng", tenant="lagos_vip", quote_id="q", amount_minor=4500000,
+        currency="NGN", fr=fr)
+    assert fr.get_doc("Sales Order", pt["sales_order"]).company == "Lisboa Prime Lda"
+    assert getattr(fr.get_doc("Sales Order", ng["sales_order"]), "company", None) is None
+    ride = fr.get_doc("Livery Ride", pt["ride"])
+    assert ride.pickup_address == "Aeroporto de Lisboa (LIS)"
+    assert ride.dropoff_address == "Avenida da Liberdade 185, Lisboa"
+
+
 def test_farm_in_creates_erpnext_records_idempotently():
     fr = fake_frappe.make_frappe(conf=CONF)
     r1 = partner_sync.sync_farm_in_booking(
