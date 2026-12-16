@@ -58,6 +58,22 @@ class IllegalTransition(ValueError):
     pass
 
 
+# Driver pay (2026-12-16): nothing ever filled driver_earning_minor, so every finished ride showed the
+# chauffeur earning 0 and instant payouts had nothing to pay out. When a ride with a driver reaches
+# COMPLETED, the driver earns this share of the final fare plus the whole tip, unless an operator has
+# already entered an amount. Site config `livery_driver_share_pct` changes the share.
+DEFAULT_DRIVER_SHARE_PCT = 70
+
+
+def default_driver_earning(final_minor: int, tip_minor: int = 0,
+                           share_pct: "float | int | None" = None) -> int:
+    pct = DEFAULT_DRIVER_SHARE_PCT if share_pct is None else share_pct
+    if not isinstance(pct, (int, float)) or isinstance(pct, bool) or not 0 <= pct <= 100:
+        pct = DEFAULT_DRIVER_SHARE_PCT
+    fare = max(0, int(final_minor or 0))
+    return int(round(fare * pct / 100)) + max(0, int(tip_minor or 0))
+
+
 def assert_transition(current: str, target: str) -> None:
     if current == target:
         return
@@ -92,3 +108,9 @@ class LiveryRide(Document):
             assert_transition(previous, self.status)
         except IllegalTransition as e:
             frappe.throw(str(e))
+        if (self.status == "COMPLETED" and previous != "COMPLETED" and self.driver
+                and not int(self.driver_earning_minor or 0)):
+            self.driver_earning_minor = default_driver_earning(
+                int(self.final_minor or self.quoted_minor or 0),
+                int(getattr(self, "livery_tip_minor", 0) or 0),
+                frappe.conf.get("livery_driver_share_pct"))

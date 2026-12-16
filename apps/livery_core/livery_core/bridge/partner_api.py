@@ -90,7 +90,33 @@ def validate_quote_request(body: dict, *, tenant_market: str) -> dict:
         "service_type": service_type,
         "currency": currency,
         "correlation_id": correlation_id,
+        # Optional (2026-12-16): the trip's end points when CE knows them, for distance pricing.
+        "pickup_point": _optional_point(body, "pickup"),
+        "dropoff_point": _optional_point(body, "dropoff"),
     }
+
+
+def _optional_point(body: dict, prefix: str):
+    """(lat, lng) from body[prefix_lat]/[prefix_lng], None when both are absent. Half a point, a
+    non-number or an out-of-range value is refused, never guessed."""
+    lat, lng = body.get(f"{prefix}_lat"), body.get(f"{prefix}_lng")
+    if lat is None and lng is None:
+        return None
+    for name, v, lim in ((f"{prefix}_lat", lat, 90), (f"{prefix}_lng", lng, 180)):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or not -lim <= v <= lim:
+            raise PartnerApiError(f"{name} must be a number between -{lim} and {lim}")
+    return (float(lat), float(lng))
+
+
+def road_km(a, b) -> float:
+    """Driving distance estimate between two (lat, lng) points: great-circle distance x 1.3 (city roads
+    are not straight). 0 when either point is unknown."""
+    if not a or not b:
+        return 0.0
+    from math import asin, cos, radians, sin, sqrt
+    la1, lo1, la2, lo2 = map(radians, (a[0], a[1], b[0], b[1]))
+    h = sin((la2 - la1) / 2) ** 2 + cos(la1) * cos(la2) * sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(h)) * 1.3
 
 
 def build_quote_response(quote: Quote, *, quote_id: str, currency: str,

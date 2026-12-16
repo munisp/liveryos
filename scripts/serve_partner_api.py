@@ -42,6 +42,8 @@ from livery_core.bridge import (Estimation, InMemoryBookingStore,  # noqa: E402
                                 InMemoryQuoteStore, JwksVerifier,
                                 PartnerFlow, make_partner_app)
 from livery_core.bridge.erp_sync import ErpSync, bench_poster  # noqa: E402
+from livery_core.bridge.partner_api import (PartnerApiError,  # noqa: E402
+                                            road_km, validate_quote_request)
 from livery_core.funds.idempotency import (IdempotencyGuard,  # noqa: E402
                                            InMemoryIdemStore)
 
@@ -53,23 +55,38 @@ DEV_BASE_BY_MARKET = {
         e.partition(":") for e in
         os.environ.get("LIVERYOS_DEV_BASE_MINOR_BY_MARKET", "").split(","))
     if m.strip() and v.strip().isdigit()}
-_pricing = threading.local()   # market of the quote being priced (per request thread)
+# Per-market price per road kilometre (2026-12-16), e.g. "PT:400,NG:100000" (EUR 4 / NGN 1,000 a km),
+# added to the market's base when CE sends the trip's end points. Without them the base alone is the price.
+DEV_PER_KM_BY_MARKET = {
+    m.strip(): int(v) for m, _, v in (
+        e.partition(":") for e in
+        os.environ.get("LIVERYOS_DEV_PER_KM_MINOR_BY_MARKET", "").split(","))
+    if m.strip() and v.strip().isdigit()}
+_pricing = threading.local()   # market + trip of the quote being priced (per request thread)
 
 
 class DevPricedFlow(PartnerFlow):
-    """PartnerFlow whose dev estimator knows the tenant's market, so each
-    market gets its own price in its own currency."""
+    """PartnerFlow whose dev estimator knows the tenant's market (each market gets its own price in its
+    own currency) and, when CE sends them, the trip's end points (price by distance)."""
 
     def request_quote(self, body, *, market, **kw):
-        _pricing.market = market
+        try:
+            intake = validate_quote_request(body, tenant_market=market)
+            km = road_km(intake["pickup_point"], intake["dropoff_point"])
+        except PartnerApiError:
+            km = 0.0      # the flow below validates again and refuses the request itself
+        _pricing.market, _pricing.km = market, km
         try:
             return super().request_quote(body, market=market, **kw)
         finally:
-            _pricing.market = ""
+            _pricing.market, _pricing.km = "", 0.0
 
 
 def dev_base_minor() -> int:
-    return DEV_BASE_BY_MARKET.get(getattr(_pricing, "market", ""), DEV_BASE_MINOR)
+    market = getattr(_pricing, "market", "")
+    base = DEV_BASE_BY_MARKET.get(market, DEV_BASE_MINOR)
+    distance = DEV_PER_KM_BY_MARKET.get(market, 0) * getattr(_pricing, "km", 0.0)
+    return base + int(round(distance / 100.0)) * 100     # whole currency units: EUR 90, not EUR 90.10
 PORT = int(os.environ.get("PORT", "8090"))
 
 
