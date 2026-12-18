@@ -57,6 +57,13 @@ class PayoutDestination:
                    account_number=re.sub(r"\D", "", str(g("livery_payout_account_number") or "")))
 
 
+def _same_name(a: str, b: str) -> bool:
+    """Bank names come upper-case and unaccented; compare words, order-insensitive."""
+    import unicodedata  # noqa: PLC0415
+    norm = lambda x: sorted(unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode().upper().replace(",", " ").split())
+    return bool(norm(a)) and norm(a) == norm(b)
+
+
 def iban_valid(iban: str) -> bool:
     s = re.sub(r"\s+", "", iban or "").upper()
     if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", s) or (s.startswith("PT") and len(s) != 25):
@@ -143,7 +150,13 @@ class HubPayouts:
             status, body = self._nip("/nameenquiry", dict(destinationBankCode=dest.bank_code, destinationAccountNum=dest.account_number,
                                                           channelCode=1, nameEnquiryRef="NE" + str(int(time.time() * 1000))))
             if status == 200 and body.get("responseCode") == "00":
-                return dict(ok=True, result="00", message=f"Bank account name: {body.get('accountName')}", bank_name=body.get("accountName"),
+                bank_name = body.get("accountName") or ""
+                if not _same_name(bank_name, dest.account_name):
+                    # Money only goes to the person on the account: the payout name must be the bank's name.
+                    return dict(ok=False, result="NAME_MISMATCH", bank_name=bank_name,
+                                message=f"The bank has this account as {bank_name}, not {dest.account_name or 'the payout name'}. "
+                                        "Check the account with the driver; payouts wait until the names match.")
+                return dict(ok=True, result="00", message=f"Bank account name: {bank_name} (matches)", bank_name=bank_name,
                             session=body.get("sessionID"))
             return dict(ok=False, result=body.get("responseCode", str(status)), message="The bank could not find this account.")
         return dict(ok=False, result="NO_RAIL", message="No payout method set for this driver.")

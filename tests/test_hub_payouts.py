@@ -109,15 +109,25 @@ def test_mbway_and_currency_fence():
     assert not r["paid"] and "EUR" in r["reason"]
 
 
+def test_nip_pays_only_when_the_bank_name_matches():
+    f = FakeRails()
+    r = rails(f).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789"), amount_minor=1, currency="NGN")
+    assert not r["paid"] and r["payee_check"] == "NAME_MISMATCH" and "TUNDE BAKARE" in r["reason"]
+    assert not any(c[1] == "/nibss/fundstransfer" for c in f.calls)
+
+
 def test_nip_name_enquiry_then_transfer():
     f = FakeRails()
-    r = rails(f).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789"), amount_minor=3150000, currency="NGN")
+    r = rails(f).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789", account_name="Tunde Bakare"),
+                     amount_minor=3150000, currency="NGN")
     assert r["paid"] and r["bank_name"] == "TUNDE BAKARE"
     ft = [c for c in f.calls if c[1] == "/nibss/fundstransfer"][0][2]
     assert ft["nameEnquiryRef"] == "NE1" and ft["amountKobo"] == 3150000 and ft["paymentReference"] == "p"
-    assert rails(FakeRails(nip_code="09")).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789"),
+    assert rails(FakeRails(nip_code="09")).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789",
+                                                                       account_name="BAKARE TUNDE"),
                                                amount_minor=1, currency="NGN")["paid"]  # settled by TSQ
-    assert not rails(FakeRails(nip_code="51")).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789"),
+    assert not rails(FakeRails(nip_code="51")).pay(payout_id="p", dest=dest(rail="NIBSS NIP", bank_code="058", account_number="0123456789",
+                                                                           account_name="Tunde Bakare"),
                                                    amount_minor=1, currency="NGN")["paid"]
 
 
