@@ -15,12 +15,15 @@ from livery_core.api import instant_payout_api  # noqa: E402
 from livery_core.dispatch import driver_payouts  # noqa: E402
 
 
-def pt_iban(bban):
+def pt_iban(account, bank="0002", branch="0123"):
+    """Realistic Portuguese IBAN (NIB check digits included, so it starts PT50)."""
+    base = bank + branch + account
+    bban = base + f"{98 - int(base) * 100 % 97:02d}"
     n = int("".join(str(int(c, 36)) for c in bban + "PT00"))
     return f"PT{98 - n % 97:02d}{bban}"
 
 
-GOOD, CLOSE, NOMATCH = pt_iban("000201231234567892345"), pt_iban("000201231234567891111"), pt_iban("000201231234567890000")
+GOOD, CLOSE, NOMATCH = pt_iban("12345678923"), pt_iban("12345671111"), pt_iban("12345670000")
 
 
 class FakeRails:
@@ -36,7 +39,8 @@ class FakeRails:
             sig = hmac.new(b"nip-secret", json.dumps(payload).encode(), hashlib.sha256).hexdigest()
             assert headers["X-NIP-SIGNATURE"] == sig and headers["INSTITUTION_CODE"] == "999058"
         if path == "/sepa/verification-of-payee":
-            res = "NMTC" if payload["iban"].endswith("0000") else "CMTC" if payload["iban"].endswith("1111") else "MTCH"
+            tail = payload["iban"][-6:-2]  # the rails service's Portuguese test pattern: account digits before the NIB check
+            res = "NMTC" if tail == "0000" else "CMTC" if tail == "1111" else "MTCH"
             return 200, {"result": res, "matched_name": "J. Ferreira" if res == "CMTC" else None}
         if path == "/sepa/instant-credit-transfers":
             if payload["end_to_end_id"] in self.sct:
@@ -71,6 +75,7 @@ def dest(**kw):
 
 
 def test_iban_checksum():
+    assert GOOD.startswith("PT50") and len(GOOD) == 25
     assert iban_valid(GOOD) and not iban_valid(GOOD[:-1] + "9") and not iban_valid("PT50" + "1" * 10)
 
 
