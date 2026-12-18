@@ -49,6 +49,10 @@ doc_events = {
         "on_submit": "livery_core.dispatch.settlement.on_journal_entry",
         "on_cancel": "livery_core.dispatch.settlement.on_journal_entry",
     },
+    # Payout details: Verification of Payee / NIP name enquiry when a driver's payout account changes.
+    "Driver": {
+        "validate": "livery_core.dispatch.driver_payouts.validate",
+    },
     "Livery Ride": {
         # dispatch lifecycle → trip.status_changed / trip.assigned for
         # subscribers (CE projection, boards, passenger tracking)
@@ -63,6 +67,8 @@ scheduler_events = {
         # backoff + dead-letter. Every 5 minutes plus on-demand.
         "*/5 * * * *": [
             "livery_core.adapters.frappe_outbox.dispatch_pending",
+            # Instant payouts left REQUESTED (rails down or not configured when asked).
+            "livery_core.api.instant_payout_api.process_requested",
         ],
         # Phase AQ: weekly affiliate settlement statements — Monday 03:00,
         # emitted as affiliate.statement_ready events on the outbox.
