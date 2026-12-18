@@ -95,5 +95,87 @@
     "label": "Compliance Valid",
     "insert_after": "livery_market",
     "read_only": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_section",
+    "dt": "Driver",
+    "fieldname": "livery_payout_section",
+    "fieldtype": "Section Break",
+    "label": "Payouts",
+    "insert_after": "livery_compliance_valid",
+    "collapsible": 0
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_rail",
+    "dt": "Driver",
+    "fieldname": "livery_payout_rail",
+    "fieldtype": "Select",
+    "label": "Payout method",
+    "insert_after": "livery_payout_section",
+    "options": "\nSEPA Instant\nMB WAY\nNIBSS NIP",
+    "description": "Portugal: SEPA Instant to an IBAN, or MB WAY to a Portuguese mobile. Nigeria: NIBSS NIP to a NUBAN."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_account_name",
+    "dt": "Driver",
+    "fieldname": "livery_payout_account_name",
+    "fieldtype": "Data",
+    "label": "Account holder name",
+    "insert_after": "livery_payout_rail",
+    "description": "Exactly as the bank has it. Portuguese payouts are only sent when Verification of Payee matches this name."
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_iban",
+    "dt": "Driver",
+    "fieldname": "livery_payout_iban",
+    "fieldtype": "Data",
+    "label": "IBAN",
+    "insert_after": "livery_payout_account_name",
+    "depends_on": "eval:doc.livery_payout_rail=='SEPA Instant'"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_mbway_phone",
+    "dt": "Driver",
+    "fieldname": "livery_payout_mbway_phone",
+    "fieldtype": "Data",
+    "label": "MB WAY mobile",
+    "insert_after": "livery_payout_iban",
+    "depends_on": "eval:doc.livery_payout_rail=='MB WAY'"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_bank_code",
+    "dt": "Driver",
+    "fieldname": "livery_payout_bank_code",
+    "fieldtype": "Data",
+    "label": "Bank code",
+    "insert_after": "livery_payout_mbway_phone",
+    "depends_on": "eval:doc.livery_payout_rail=='NIBSS NIP'"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_account_number",
+    "dt": "Driver",
+    "fieldname": "livery_payout_account_number",
+    "fieldtype": "Data",
+    "label": "Account number (NUBAN)",
+    "insert_after": "livery_payout_bank_code",
+    "depends_on": "eval:doc.livery_payout_rail=='NIBSS NIP'"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Driver-livery_payout_check",
+    "dt": "Driver",
+    "fieldname": "livery_payout_check",
+    "fieldtype": "Small Text",
+    "label": "Bank check",
+    "insert_after": "livery_payout_account_number",
+    "read_only": 1,
+    "description": "Filled when the payout details are saved: Verification of Payee (Portugal) or NIP name enquiry (Nigeria)."
   }
 ]

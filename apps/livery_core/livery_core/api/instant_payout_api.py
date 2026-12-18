@@ -331,8 +331,50 @@ def payout_limits(currency: str, site_config: "dict | None" = None) -> dict:
 def request_endpoint(tenant: str, driver_id: str, currency: str,
                      gross_minor: int) -> dict:
     import frappe  # noqa: PLC0415 bench only
-    return request(tenant, driver_id, currency, gross_minor,
-                   **payout_limits(currency, dict(frappe.conf)))
+    out = request(tenant, driver_id, currency, gross_minor,
+                  **payout_limits(currency, dict(frappe.conf)))
+    # Instant means instant: pay on the market's rail right away when one is configured.
+    if out.get("ok") and out.get("status") == "REQUESTED":
+        out["payout"] = process_with_rails(out["payout_id"])
+    return out
+
+
+def driver_destination(driver_id: str, *, fr=None):
+    """The driver's payout method and account, from the Driver record's livery_payout_* fields."""
+    from ..adapters.payments.hub_payouts import PayoutDestination  # noqa: PLC0415
+    fr = _import_frappe(fr)
+    return PayoutDestination.from_driver(fr.get_doc("Driver", driver_id))
+
+
+def process_with_rails(payout_id: str, *, rails=None, fr=None) -> dict:
+    """Process one REQUESTED payout on the driver's rail (SEPA Instant / MB WAY in Portugal, NIBSS NIP in
+    Nigeria). Without a configured rails service the payout stays REQUESTED: nothing is pretended."""
+    from ..adapters.payments.hub_payouts import HubPayouts  # noqa: PLC0415
+    fr = _import_frappe(fr)
+    rails = rails if rails is not None else HubPayouts.from_env()
+    if rails is None:
+        return {"ok": False, "payout_id": payout_id, "status": "REQUESTED",
+                "reason": "No payout rails service is configured; the payout waits."}
+    detail = {}
+
+    def psp_payout_fn(driver_id, net_minor, currency):
+        detail.update(rails.pay(payout_id=payout_id, dest=driver_destination(driver_id, fr=fr),
+                                amount_minor=net_minor, currency=currency))
+        return detail
+
+    out = process(payout_id, psp_payout_fn=psp_payout_fn, fr=fr)
+    if detail:
+        out["rail"] = {k: v for k, v in detail.items() if k != "paid"}
+    return out
+
+
+def process_requested(*, rails=None, fr=None) -> list:
+    """Scheduler: process payouts left REQUESTED (rails were down or not yet configured when requested)."""
+    fr = _import_frappe(fr)
+    done = []
+    for row in fr.get_all(DOCTYPE, filters={"status": "REQUESTED"}):
+        done.append(process_with_rails(row.name, rails=rails, fr=fr))
+    return done
 
 
 @_whitelist
