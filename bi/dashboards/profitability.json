@@ -1,0 +1,34 @@
+{
+  "name": "LiveryOS — Profitability (DDPortugal KPI-03/04/07)",
+  "description": "Booking-level contribution by partner/channel, demand attribution (BRD §6), fleet utilisation. Currencies side-by-side, never blended.",
+  "collection": "LiveryOS",
+  "cards": [
+    {
+      "title": "Contribution by partner (monthly)",
+      "display": "bar",
+      "view": "v_bi_contribution_by_partner",
+      "query": "SELECT month, partner_ref, currency, revenue_minor / 100.0 AS revenue, contribution_minor / 100.0 AS contribution, avg_margin_pct FROM v_bi_contribution_by_partner WHERE tenant = {{tenant}} ORDER BY month",
+      "axes": {"x": "month", "y": ["revenue", "contribution"], "series": "partner_ref"}
+    },
+    {
+      "title": "Direct vs allocated costs",
+      "display": "table",
+      "view": "v_bi_contribution_by_partner",
+      "query": "SELECT month, partner_ref, currency, direct_costs_minor / 100.0 AS direct_costs, allocated_minor / 100.0 AS allocated_costs FROM v_bi_contribution_by_partner WHERE tenant = {{tenant}} ORDER BY month"
+    },
+    {
+      "title": "Demand attribution (BRD §6 control)",
+      "display": "bar",
+      "view": "v_bi_demand_attribution",
+      "query": "SELECT month, demand_origin, currency, bookings, revenue_minor / 100.0 AS revenue FROM v_bi_demand_attribution WHERE tenant = {{tenant}} ORDER BY month",
+      "axes": {"x": "month", "y": ["revenue"], "series": "demand_origin"}
+    },
+    {
+      "title": "Vehicle utilisation & downtime (KPI-07)",
+      "display": "bar",
+      "view": "v_bi_vehicle_utilisation",
+      "query": "SELECT month, vehicle_ref, avg_utilisation_pct, downtime_minutes, available_minutes FROM v_bi_vehicle_utilisation WHERE tenant = {{tenant}} ORDER BY month",
+      "axes": {"x": "month", "y": ["avg_utilisation_pct"], "series": "vehicle_ref"}
+    }
+  ]
+}
