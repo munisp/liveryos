@@ -51,6 +51,16 @@ class Enquiry:
     service: str
     email: str = ""
 
+    def __post_init__(self):
+        # Normalized forms are computed ONCE per record, not once per
+        # comparison — without this the create-path gate is quadratic
+        # in the number of existing enquiries (found at 25k scale).
+        object.__setattr__(self, "_name_tokens",
+                           _norm_name(self.customer_name))
+        object.__setattr__(self, "_phone_norm", _norm_phone(self.phone))
+        object.__setattr__(self, "_service_norm",
+                           self.service.strip().lower())
+
 
 @dataclass(frozen=True)
 class DuplicateMatch:
@@ -85,20 +95,20 @@ def find_duplicates(new: Enquiry, existing: Iterable[Enquiry], *,
     w = dict(DEFAULT_WEIGHTS if weights is None else weights)
     if abs(sum(w.values()) - 1.0) > 1e-6:
         raise DedupeError("weights must sum to 1.0")
-    new_name, new_phone = _norm_name(new.customer_name), _norm_phone(new.phone)
+    new_name, new_phone = new._name_tokens, new._phone_norm
     window = timedelta(minutes=window_minutes)
     out = []
     for cand in existing:
         if cand.ref == new.ref:
             continue
         score, shared = 0.0, []
-        cand_name = _norm_name(cand.customer_name)
+        cand_name = cand._name_tokens
         if new_name and cand_name:
             overlap = len(new_name & cand_name) / len(new_name | cand_name)
             if overlap >= 0.5:
                 score += w["name"] * (1 if overlap == 1 else overlap)
                 shared.append(f"name:{overlap:.2f}")
-        if _same_phone(new_phone, _norm_phone(cand.phone)):
+        if _same_phone(new_phone, cand._phone_norm):
             score += w["phone"]
             shared.append("phone")
         if new.email and cand.email and \
@@ -108,7 +118,7 @@ def find_duplicates(new: Enquiry, existing: Iterable[Enquiry], *,
         if abs(cand.pickup_at - new.pickup_at) <= window:
             score += w["time"]
             shared.append("time_window")
-        if cand.service.strip().lower() == new.service.strip().lower():
+        if cand._service_norm == new._service_norm:
             score += w["service"]
             shared.append("service")
         if score >= threshold:

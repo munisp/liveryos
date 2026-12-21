@@ -75,11 +75,14 @@ class CostLedger:
 
     def __init__(self) -> None:
         self._entries: dict[int, CostEntry] = {}
+        self._by_booking: dict[str, list[int]] = {}
         self.audit: list[AuditEvent] = []
 
     def record(self, *, actor: str, at: datetime, **kwargs) -> CostEntry:
         entry = CostEntry(**kwargs)
         self._entries[entry.entry_id] = entry
+        self._by_booking.setdefault(entry.booking_ref, []).append(
+            entry.entry_id)
         self.audit.append(AuditEvent(actor, "record",
                                      kwargs.get("note", ""), at))
         return entry
@@ -145,9 +148,8 @@ class CostLedger:
         booking, in its own currency. A cost in any other currency
         surfaces as an error — it is never silently converted."""
         out = []
-        for e in self._entries.values():
-            if e.booking_ref != booking_ref:
-                continue
+        for eid in self._by_booking.get(booking_ref, []):
+            e = self._entries[eid]
             if e.status not in (CostStatus.APPROVED, CostStatus.LOCKED):
                 continue
             if e.currency != currency.upper():
