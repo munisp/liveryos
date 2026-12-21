@@ -16,7 +16,7 @@ from livery_core.dispatch.cancellation import (  # noqa: E402
 from livery_core.partner_policy import (  # noqa: E402
     PartnerPolicy, PolicyError, check_booking)
 
-T0 = datetime(2027, 8, 3, 10, 0, tzinfo=timezone.utc)   # a Monday
+T0 = datetime(2027, 8, 3, 0, 0, tzinfo=timezone.utc)   # a Tuesday
 
 
 def _w(ref, start_h, end_h, res="driver-1"):
@@ -56,8 +56,8 @@ class TestConflicts:
 
     def test_overnight_shift(self):
         shifts = [ShiftWindow(T0.weekday(), time(20), time(6))]
-        late = AssignmentWindow("B1", "d1", T0 + timedelta(hours=12),
-                                T0 + timedelta(hours=13))  # 22:00–23:00
+        late = AssignmentWindow("B1", "d1", T0 + timedelta(hours=22),
+                                T0 + timedelta(hours=23))  # 22:00–23:00
         assert check_schedule(late, shifts) == []
 
 
