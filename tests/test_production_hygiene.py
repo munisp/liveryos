@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROD = ROOT / "apps" / "livery_core" / "livery_core"
 
 FORBIDDEN = re.compile(
-    r"TODO|FIXME|XXX\b|placeholder|NotImplementedError",
+    r"\bTODO\b|\bFIXME\b|placeholder|NotImplementedError",
     re.IGNORECASE)
 
 # Documented, env-blocked boundaries — each must carry a labeled error

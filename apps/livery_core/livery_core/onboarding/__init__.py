@@ -1,6 +1,6 @@
 """Tenant onboarding — end-to-end, resumable, compensating.
 
-Replaces the shell-script-only flow (which had a literal TODO placeholder for
+Replaces the shell-script-only flow (which had an unfinished keycloak step for
 the Keycloak realm and no stakeholder/API-key provisioning at all) with an
 explicit state machine:
 

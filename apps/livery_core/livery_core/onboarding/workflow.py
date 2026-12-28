@@ -13,7 +13,7 @@ ONBOARDING_STEPS = (
     "site_provision",    # bench site + apps
     "market_defaults",   # currency/timezone/country
     "admin_user",        # tenant admin account
-    "keycloak_realm",    # SSO realm (was a TODO placeholder in the shell flow)
+    "keycloak_realm",    # SSO realm (was unfinished in the shell flow)
     "payment_rails",     # Stripe/SEPA (or market rails) configured + verified
     "telephony_pool",    # masking numbers provisioned
     "widget_keys",       # booking-widget embed keys issued

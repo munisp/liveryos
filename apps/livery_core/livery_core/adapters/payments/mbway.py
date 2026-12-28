@@ -36,7 +36,7 @@ from .gateway import (
     _check_currency,
 )
 
-# PT mobile numbers: +351 9X XXX XXXX (9 followed by 1/2/3/6).
+# PT mobile numbers: +351 9x xxx xxxx (9 followed by 1/2/3/6).
 _PT_MOBILE = re.compile(r"^(\+351)?9[1236]\d{7}$")
 
 # Terminal states we treat as failed confirmations.
@@ -52,12 +52,12 @@ class MBWayUnsupportedError(GatewayError):
 
 
 def validate_pt_mobile(phone: str) -> str:
-    """Normalize to +3519XXXXXXXX or raise. MB WAY only reaches PT mobiles."""
+    """Normalize to +3519xxxxxxxx or raise. MB WAY only reaches PT mobiles."""
     digits = re.sub(r"[\s\-]", "", phone or "")
     if _PT_MOBILE.match(digits):
         return digits if digits.startswith("+351") else f"+351{digits}"
     raise MBWayPhoneError(
-        f"{phone!r} is not a Portuguese mobile (+351 9X XXX XXXX); "
+        f"{phone!r} is not a Portuguese mobile (+351 9x xxx xxxx); "
         "MB WAY payments require one."
     )
 

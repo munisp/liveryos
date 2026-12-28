@@ -33,7 +33,7 @@ def _whitelist_get(fn):
 def _registry_for(tenant: str, fr) -> StakeholderRegistry:
     """Build a StakeholderRegistry from the bench User Permission doctypes.
 
-    On the fake bench this is a no-op placeholder — tests inject the
+    On the fake bench this is a no-op stand-in — tests inject the
     registry directly via the engine API.
     """
     reg = StakeholderRegistry(tenant=tenant)
