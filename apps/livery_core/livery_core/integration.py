@@ -91,7 +91,15 @@ class OpsService:
                  partner_policies: Optional[dict[str, PartnerPolicy]] = None,
                  link_registry: Optional[LinkRegistry] = None,
                  buffer_minutes: int = 30,
-                 conflict_mode: Mode = Mode.WARN) -> None:
+                 conflict_mode: Mode = Mode.WARN,
+                 commission_bps: int = 1000) -> None:
+        if not 0 <= commission_bps <= 10_000:
+            raise ValueError("commission_bps must be in [0, 10000]")
+        self.commission_bps = commission_bps  # §6 signed-off policy value
+                                              # (1000 = 10% revenue share,
+                                              #  monetization decision
+                                              #  2026-11-27; configurable
+                                              #  per deployment)
         self.closer = BillingCloser(ledger=ledger,
                                     policy=contribution_policy)
         self.ledger = ledger
@@ -158,8 +166,8 @@ class OpsService:
             partner_ref=b.partner_ref)
         eligible, reason = commission_eligible(attr)
         b.demand_origin = attr.origin.value
-        b.commission_minor = (b.price_minor // 10
-                              if eligible else 0)  # policy value placeholder
+        b.commission_minor = (b.price_minor * self.commission_bps // 10_000
+                              if eligible else 0)
         b.state = BookingState.CONFIRMED
         return ConfirmResult(b, attr, eligible, reason)
 
