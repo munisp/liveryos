@@ -129,8 +129,9 @@ def make_partner_app(*, flow: PartnerFlow,
         token = header[len("Bearer "):]
         try:
             claims = claims_verifier(token)
-        except FederationError as e:
-            raise _HttpError(401, "bad_token", str(e))
+        except (FederationError, ValueError) as e:
+            # ValueError: a token that is not even a JWS (bad base64/JSON) is a 401, not a crash.
+            raise _HttpError(401, "bad_token", str(e) or "malformed token")
         # kid lives in the JWS header; merge so federation validation and
         # the audit trail see it (the header is signature-covered already).
         try:

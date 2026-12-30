@@ -12,6 +12,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "livery_core"))
 
 import test_jwks  # noqa: E402  (shared embedded RSA test keypair)
@@ -118,6 +120,13 @@ def test_forged_token_refused():
     ).rstrip(b"=").decode()
     status, body = call(app, "/api/partner/quotes", QUOTE_PT,
                         tok=f"{h}.{p2}.{s}")
+    assert status == 401 and body["error"]["code"] == "bad_token"
+
+
+@pytest.mark.parametrize("tok", ["not.a.token", "garbage", "!!.??.**"])
+def test_malformed_bearer_refused_not_crashed(tok):
+    app, _ = make_app()
+    status, body = call(app, "/api/partner/quotes", QUOTE_PT, tok=tok)
     assert status == 401 and body["error"]["code"] == "bad_token"
 
 
