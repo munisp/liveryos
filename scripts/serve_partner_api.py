@@ -242,11 +242,27 @@ def main():
         print(f"[keys] dev key for tenant {tenant} scopes {scopes}",
               flush=True)
 
+    # Fleets Concierge Engine sets up for its own businesses (one fleet +
+    # one scoped key each). Off unless LIVERYOS_PROVISION_SECRET is set.
+    provision_secret = os.environ.get("LIVERYOS_PROVISION_SECRET", "")
+    fleets = None
+    if provision_secret:
+        from livery_core.bridge.fleets import FleetRegistry, InMemoryFleetStore
+        fleets = FleetRegistry(tenants, seam if seam is not None
+                               else InMemoryFleetStore(), api_keys)
+        print(f"[fleets] POST /api/platform/fleets live; "
+              f"{len(tenants) - len(fleets.static)} Concierge fleets loaded",
+              flush=True)
+    else:
+        print("[fleets] LIVERYOS_PROVISION_SECRET unset — Concierge cannot "
+              "set up fleets (route absent)", flush=True)
+
     verifier = JwksVerifier(jwks_url)
     app = make_partner_app(flow=flow, claims_verifier=verifier.verify,
                            allowed_issuers=frozenset(issuers.split(",")),
                            tenants=tenants, api_keys=api_keys,
-                           outbox_store=seam)
+                           outbox_store=seam, fleets=fleets,
+                           provision_secret=provision_secret)
     httpd = make_server("0.0.0.0", PORT, app)
     cert, key = (os.environ.get("LIVERYOS_TLS_CERT", ""),
                  os.environ.get("LIVERYOS_TLS_KEY", ""))

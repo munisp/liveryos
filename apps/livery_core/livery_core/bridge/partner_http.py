@@ -46,6 +46,7 @@ ROUTE_SCOPES = {"/api/partner/quotes": "quotes.request",
                 "/api/ops/outbox/stats": "ops.admin",
                 "/api/ops/outbox/dead-letters": "ops.admin",
                 "/api/ops/outbox/requeue": "ops.admin"}
+FLEETS_ROUTE = "/api/platform/fleets"
 OPS_ROUTES = {p for p in ROUTE_SCOPES if p.startswith("/api/ops/")}
 ROUTE_METHODS = {"/api/ops/health": "GET",
                  "/api/ops/outbox/stats": "GET",
@@ -80,14 +81,19 @@ def make_partner_app(*, flow: PartnerFlow,
                      now: Optional[Callable] = None,
                      outbox_store=None,
                      started_at: Optional[float] = None,
-                     log: Optional[Callable[[dict], None]] = None
+                     log: Optional[Callable[[dict], None]] = None,
+                     fleets=None,
+                     provision_secret: str = ""
                      ) -> Callable:
     """Build the WSGI app. `tenants` maps tenant slug -> market ("PT"/"NG").
     `api_keys` enables the X-Api-Key farm-in path (None = Bearer-only).
     `now` is injectable for tests (same discipline as JwksVerifier).
     `outbox_store` (SqliteSeamStore) enables the ops.admin routes —
     without it they return 503 (honest: nothing to inspect in memory).
-    `log` receives one structured dict per request (Phase AL)."""
+    `log` receives one structured dict per request (Phase AL).
+    `fleets` (FleetRegistry) + `provision_secret` enable
+    POST /api/platform/fleets, which Concierge Engine calls to set up a
+    business's own fleet and key; without both the route does not exist."""
 
     import time as _time
     import uuid as _uuid
@@ -158,6 +164,40 @@ def make_partner_app(*, flow: PartnerFlow,
             raise _HttpError(400, "bad_json", "body must be a JSON object")
         return body
 
+    def provision_app(environ, start_response, method, corr):
+        from .fleets import FleetError
+        import hmac
+        try:
+            if method != "POST":
+                raise _HttpError(405, "method_not_allowed",
+                                 f"{method} not allowed on {FLEETS_ROUTE}")
+            given = environ.get("HTTP_X_PROVISION_KEY", "")
+            if not given or not hmac.compare_digest(
+                    given.encode(), provision_secret.encode()):
+                raise _HttpError(401, "bad_provision_key",
+                                 "X-Provision-Key missing or wrong")
+            try:
+                status, payload = 200, fleets.provision(
+                    read_body(environ), now=now() if now else None)
+            except FleetError as e:
+                raise _HttpError(e.status, e.code, e.message)
+            emit({"kind": "fleet_provisioned", "correlation_id": corr,
+                  "tenant": payload["fleet_id"], "market": payload["market"],
+                  "created": payload["created"], "key_id": payload["key_id"]})
+        except _HttpError as e:
+            status, payload = e.status, {"error": {"code": e.code,
+                                                   "message": e.message}}
+            emit({"kind": "request", "correlation_id": corr,
+                  "method": method, "path": FLEETS_ROUTE, "status": status,
+                  "error": e.code})
+        body_out = json.dumps(payload).encode()
+        start_response(STATUS[status], [
+            ("Content-Type", "application/json"),
+            ("Cache-Control", "no-store"),
+            ("X-Correlation-Id", corr),
+            ("Content-Length", str(len(body_out)))])
+        return [body_out]
+
     def app(environ, start_response):
         method = environ.get("REQUEST_METHOD", "")
         path = environ.get("PATH_INFO", "")
@@ -166,6 +206,8 @@ def make_partner_app(*, flow: PartnerFlow,
         # logs on both sides join on the same value.
         corr = environ.get("HTTP_X_CORRELATION_ID") or _uuid.uuid4().hex[:16]
         tenant_for_log = None
+        if path == FLEETS_ROUTE and fleets is not None and provision_secret:
+            return provision_app(environ, start_response, method, corr)
         try:
             if path not in ROUTE_SCOPES:
                 raise _HttpError(404, "not_found", f"no route {path}")

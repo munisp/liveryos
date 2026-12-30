@@ -58,14 +58,19 @@ def _conf(fr, currency: str = "") -> "tuple[str, str]":
     return customer, item
 
 
-def _company_for(fr, tenant: str) -> str:
+def _company_for(fr, tenant: str, currency: str = "") -> str:
     """ERPNext company that runs a tenant's rides. A tenant in another
     country books under its own company (livery_tenant_companies =
-    {"lisboa_prime": "..."}); others use the site's default company."""
-    by_tenant = fr.conf.get("livery_tenant_companies") or {}
-    if not isinstance(by_tenant, dict):
-        return ""
-    return (by_tenant.get(tenant) or "").strip()
+    {"lisboa_prime": "..."}). A fleet Concierge set up for one of its
+    businesses has no entry there, so it goes by its currency
+    (livery_currency_companies = {"EUR": "..."}); others use the site's
+    default company."""
+    for key, conf in ((tenant, "livery_tenant_companies"),
+                      ((currency or "").upper(), "livery_currency_companies")):
+        table = fr.conf.get(conf) or {}
+        if key and isinstance(table, dict) and (table.get(key) or "").strip():
+            return table[key].strip()
+    return ""
 
 
 def _find_ride(fr, booking_id: str) -> Optional[str]:
@@ -112,7 +117,7 @@ def sync_farm_in_booking(*, booking_id: str, tenant: str, quote_id: str,
     if not pickup_at:
         from datetime import datetime  # noqa: PLC0415
         pickup_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    company = _company_for(fr, tenant)
+    company = _company_for(fr, tenant, currency)
     so = fr.get_doc({
         "doctype": "Sales Order",
         **({"company": company} if company else {}),
