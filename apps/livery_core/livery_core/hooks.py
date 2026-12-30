@@ -14,7 +14,8 @@ required_apps = ["erpnext"]
 app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
 # Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
 app_include_css = "/assets/livery_core/css/liveryos-desk-2.css"
-web_include_css = "/assets/livery_core/css/liveryos-web-3.css"
+app_include_js = "/assets/livery_core/js/liveryos-desk-1.js"
+web_include_css = "/assets/livery_core/css/liveryos-web-4.css"
 web_include_js = "/assets/livery_core/js/liveryos-web-1.js"
 website_context = {
     "favicon": "/assets/livery_core/images/liveryos-mark.svg",
@@ -23,7 +24,35 @@ website_context = {
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]
-after_migrate = ["livery_core.setup.branding.apply", "livery_core.setup.roles.apply"]
+after_migrate = ["livery_core.setup.branding.apply", "livery_core.setup.roles.apply",
+                 "livery_core.setup.auth.apply"]
+
+# Sign-in is Keycloak only: Frappe's other ways in (passwords, e-mail links, sign-up, other
+# social providers, Frappe as an OAuth provider) answer 403. See livery_core/sign_in.py.
+override_whitelisted_methods = {
+    m: "livery_core.sign_in.refuse" for m in (
+        "frappe.www.login.send_login_link",
+        "frappe.www.login.login_via_key",
+        "frappe.www.login.login_via_token",
+        "frappe.core.doctype.user.user.reset_password",
+        "frappe.core.doctype.user.user.update_password",
+        "frappe.core.doctype.user.user.sign_up",
+        "frappe.integrations.oauth2_logins.login_via_google",
+        "frappe.integrations.oauth2_logins.login_via_github",
+        "frappe.integrations.oauth2_logins.login_via_facebook",
+        "frappe.integrations.oauth2_logins.login_via_frappe",
+        "frappe.integrations.oauth2_logins.login_via_office365",
+        "frappe.integrations.oauth2_logins.login_via_salesforce",
+        "frappe.integrations.oauth2_logins.login_via_fairlogin",
+        "frappe.integrations.oauth2_logins.login_via_keycloak",
+        "frappe.integrations.oauth2.authorize",
+        "frappe.integrations.oauth2.approve",
+        "frappe.integrations.oauth2.get_token",
+        "frappe.integrations.oauth2.openid_profile",
+        "frappe.integrations.oauth2.openid_configuration",
+        "frappe.integrations.oauth2.introspect_token",
+    )
+}
 
 # DocType CRUD events → domain events (report Ch. 5 §5.2.3 event catalog).
 # Adapter modules translate DocType payloads into the canonical event shapes
