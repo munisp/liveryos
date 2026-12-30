@@ -14,7 +14,8 @@ required_apps = ["erpnext"]
 app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
 # Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
 app_include_css = "/assets/livery_core/css/liveryos-desk-2.css"
-web_include_css = "/assets/livery_core/css/liveryos-web-2.css"
+web_include_css = "/assets/livery_core/css/liveryos-web-3.css"
+web_include_js = "/assets/livery_core/js/liveryos-web-1.js"
 website_context = {
     "favicon": "/assets/livery_core/images/liveryos-mark.svg",
     "splash_image": "/assets/livery_core/images/liveryos-mark.svg",
