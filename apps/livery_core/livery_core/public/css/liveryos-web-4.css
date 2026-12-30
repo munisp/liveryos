@@ -35,6 +35,9 @@ body[data-path="login"] .navbar, body[data-path="update-password"] .navbar { dis
 body[data-path="login"] .page-content-wrapper { padding-top: 6vh; }
 
 /* Sign-in page contrast (WCAG AA, 2026-12-30): Frappe's light grey "Forgot password?" link and password toggle
-   were 4.2:1 and 3.8:1. */
-.for-login .forgot-password-message a,
-.for-login .toggle-password { color: #545454; }
+   were 4.2:1 and 3.8:1 (and the "or" divider). */
+/* Frappe's .text-muted sets its grey with !important, so this must too. */
+.page-card .forgot-password-message a,
+.page-card .toggle-password,
+.page-card .login-divider,
+.page-card .text-muted { color: #545454 !important; }
