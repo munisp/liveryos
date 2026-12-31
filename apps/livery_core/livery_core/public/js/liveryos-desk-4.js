@@ -87,15 +87,50 @@
   function onRoute() {
     var route = frappe.get_route() || [];
     if (route[0] === "Workspaces") { if (!(W && W.prototype && W.prototype.show)) openFirstTab(route); return; }
-    if (route[0] !== "List") return;
+    if (route[0] !== "List" && route[0] !== "Form") return;
     var section = sectionOf(route[1]);
     if (!section) return;
     var tries = 0;
-    (function draw() {  // the list page is built just after the route changes
+    (function draw() {  // the page is built just after the route changes
       var page = frappe.container && frappe.container.page;
-      if (page && page.querySelector(".page-head")) return drawTabs(page, section, route[1]);
+      if (page && page.querySelector(".page-head") && page.querySelector(".layout-side-section")) {
+        drawSide(page, section);
+        if (route[0] === "List") drawTabs(page, section, route[1]);
+        return;
+      }
       if (tries++ < 20) setTimeout(draw, 100);
     })();
+  }
+
+  // The LiveryOS sections at the top of the left sidebar of every list and record, as on the home page,
+  // so the sidebar always shows where you are (no menu button needed on a desktop).
+  var ICONS = { "Rides and bookings": "list", "Chauffeurs and fleet": "users", "Money": "accounting",
+                "Clients and partners": "customer", "Admin": "setting" };
+  function sideLink(label, href, icon, on) {
+    var a = document.createElement("a");
+    a.className = "lv-side-item" + (on ? " active" : "");
+    a.href = href;
+    if (on) a.setAttribute("aria-current", "page");
+    var i = document.createElement("span");
+    i.className = "lv-side-icon";
+    try { i.innerHTML = frappe.utils.icon(icon, "md"); } catch (e) { /* icon is decoration only */ }
+    var t = document.createElement("span");
+    t.textContent = __(label);
+    a.appendChild(i); a.appendChild(t);
+    return a;
+  }
+  function drawSide(page, section) {
+    var side = page.querySelector(".layout-side-section");
+    if (!side || side.querySelector("nav.lv-side")) return;
+    var nav = document.createElement("nav");
+    nav.className = "lv-side";
+    nav.setAttribute("aria-label", "LiveryOS");
+    nav.appendChild(sideLink("LiveryOS", "/app/liveryos", "getting-started", false));
+    sections().forEach(function (s) {
+      nav.appendChild(sideLink(s.section, "/app/" + frappe.router.slug(s.section), ICONS[s.section] || "list",
+                               s.section === section.section));
+    });
+    side.insertBefore(nav, side.firstChild);
   }
   frappe.router.on("change", onRoute);
   $(document).on("app_ready", onRoute);
