@@ -65,16 +65,28 @@
       count(a.dataset.doctype, a.querySelector(".lv-tab-count"));
     });
   }
+  // A section opens on its first tab; replaceState keeps Back working. Returns true when it redirected.
+  function openFirstTab(route) {
+    if (route[0] !== "Workspaces" || route.length !== 2) return false;
+    var s = bySlug(frappe.router.slug(route[1]));
+    if (!s) return false;
+    window.history.replaceState(null, null, "/app/" + frappe.router.slug(s.tabs[0].doctype));
+    frappe.router.route();
+    return true;
+  }
+  // Redirect before the workspace draws the section's page of buttons (drawing it and then leaving
+  // makes Frappe's workspace view fail on the page it no longer has).
+  var W = frappe.views && frappe.views.Workspace;
+  if (W && W.prototype && W.prototype.show) {
+    var show = W.prototype.show;
+    W.prototype.show = function () {
+      if (openFirstTab(frappe.get_route() || [])) return;
+      return show.apply(this, arguments);
+    };
+  }
   function onRoute() {
     var route = frappe.get_route() || [];
-    if (route[0] === "Workspaces" && route.length === 2) {
-      var s = bySlug(frappe.router.slug(route[1]));
-      if (s) {  // a section opens on its first tab; replaceState keeps Back working
-        window.history.replaceState(null, null, "/app/" + frappe.router.slug(s.tabs[0].doctype));
-        frappe.router.route();
-      }
-      return;
-    }
+    if (route[0] === "Workspaces") { if (!(W && W.prototype && W.prototype.show)) openFirstTab(route); return; }
     if (route[0] !== "List") return;
     var section = sectionOf(route[1]);
     if (!section) return;
