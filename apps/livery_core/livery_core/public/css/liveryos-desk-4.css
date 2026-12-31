@@ -74,3 +74,19 @@
 .desk-sidebar .standard-sidebar-label { display: none !important; }
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] > .sidebar-child-item.hidden { display: block !important; }
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] .drop-icon { display: none !important; }
+
+/* 2026-12-31 tabs: a section's pages as tabs under the page title (public/js/liveryos-desk-2.js). */
+.lv-tabs { border-bottom: 1px solid var(--border-color); margin-bottom: 12px; background: transparent; }
+.lv-tabs-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.lv-tabs-inner::-webkit-scrollbar { display: none; }
+.lv-tab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  color: var(--text-muted); font-weight: 500; white-space: nowrap; text-decoration: none !important;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.lv-tab:hover { color: var(--text-color); border-bottom-color: var(--dark-border-color); }
+.lv-tab.active { color: var(--heading-color); font-weight: 600; border-bottom-color: var(--liv-accent, #8a6d3b); }
+.lv-tab:focus-visible { outline: 2px solid var(--liv-accent, #8a6d3b); outline-offset: -2px; border-radius: 4px; }
+.lv-tab-count { font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 9px; background: var(--control-bg); color: var(--text-muted); }
+.lv-tab-count:empty { display: none; }
+.lv-tab.active .lv-tab-count { background: var(--liv-accent-soft, #f3ecdf); color: var(--liv-accent, #8a6d3b); }
