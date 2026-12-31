@@ -9,7 +9,7 @@ so a ride, booking or invoice reads "LiveryOS > Booking", or "Money > Invoice" w
 import frappe
 
 HOME = "LiveryOS"
-# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-4.js) shows these as
+# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-5.js) shows these as
 # tabs across the top of every list in the section, and opens a section straight on its first tab.
 TABS = {
     "Rides and bookings": [("Rides", "Livery Ride"), ("Bookings", "Sales Order"), ("Travellers", "Livery Traveler"),

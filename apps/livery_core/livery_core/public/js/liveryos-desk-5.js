@@ -119,16 +119,28 @@
     a.appendChild(i); a.appendChild(t);
     return a;
   }
+  // Frappe empties and rebuilds the sidebar after the page opens, so the sections are put back whenever they go.
   function drawSide(page, section) {
     var side = page.querySelector(".layout-side-section");
-    if (!side || side.querySelector("nav.lv-side")) return;
+    if (!side) return;
+    side.dataset.lvSection = section.section;
+    if (!side.lvWatched) {
+      side.lvWatched = true;
+      new MutationObserver(function () {
+        if (!side.querySelector("nav.lv-side")) insertSide(side, side.dataset.lvSection);
+      }).observe(side, { childList: true, subtree: false });
+    }
+    insertSide(side, section.section);
+  }
+  function insertSide(side, current) {
+    if (side.querySelector("nav.lv-side")) return;
     var nav = document.createElement("nav");
     nav.className = "lv-side";
     nav.setAttribute("aria-label", "LiveryOS");
     nav.appendChild(sideLink("LiveryOS", "/app/liveryos", "getting-started", false));
     sections().forEach(function (s) {
       nav.appendChild(sideLink(s.section, "/app/" + frappe.router.slug(s.section), ICONS[s.section] || "list",
-                               s.section === section.section));
+                               s.section === current));
     });
     side.insertBefore(nav, side.firstChild);
   }
