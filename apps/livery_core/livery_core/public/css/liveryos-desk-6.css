@@ -75,7 +75,7 @@
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] > .sidebar-child-item.hidden { display: block !important; }
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] .drop-icon { display: none !important; }
 
-/* 2026-12-31 tabs: a section's pages as tabs under the page title (public/js/liveryos-desk-5.js). */
+/* 2026-12-31 tabs: a section's pages as tabs under the page title (public/js/liveryos-desk-6.js). */
 .lv-tabs { border-bottom: 1px solid var(--border-color); margin-bottom: 12px; background: transparent; }
 .lv-tabs-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .lv-tabs-inner::-webkit-scrollbar { display: none; }
@@ -92,7 +92,7 @@
 .lv-tab.active .lv-tab-count { background: var(--liv-accent-soft, #f3ecdf); color: var(--liv-accent, #8a6d3b); }
 
 /* 2026-12-31 sidebar: on a desktop the sidebar is always open and there is no menu (☰) button; LiveryOS's
-   sections sit at the top of it on every list and record (public/js/liveryos-desk-5.js). Phones keep the
+   sections sit at the top of it on every list and record (public/js/liveryos-desk-6.js). Phones keep the
    menu button, which is how the sidebar opens there. */
 @media (min-width: 992px) {
   .page-head .sidebar-toggle-btn { display: none !important; }
@@ -101,8 +101,8 @@
 }
 .lv-side { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); }
 .lv-side-item {
-  display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px;
-  color: var(--text-color); text-decoration: none !important; font-size: 14px;
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border-radius: 8px;
+  color: var(--text-color); text-decoration: none !important; font-size: 13px; line-height: 1.3;
 }
 .lv-side-item:first-child { font-weight: 600; }
 .lv-side-item:hover { background: var(--subtle-accent); }

@@ -93,12 +93,14 @@
     var tries = 0;
     (function draw() {  // the page is built just after the route changes
       var page = frappe.container && frappe.container.page;
-      if (page && page.querySelector(".page-head") && page.querySelector(".layout-side-section")) {
+      // Wait for this route's own page: a record opens in page "page-<DocType>", a list in "page-List/<DocType>/...".
+      var mine = page && (route[0] === "Form" ? page.id === "page-" + route[1] : page.id.indexOf("page-List/" + route[1]) === 0);
+      if (mine && page.querySelector(".page-head") && page.querySelector(".layout-side-section")) {
         drawSide(page, section);
         if (route[0] === "List") drawTabs(page, section, route[1]);
         return;
       }
-      if (tries++ < 20) setTimeout(draw, 100);
+      if (tries++ < 50) setTimeout(draw, 100);
     })();
   }
 
