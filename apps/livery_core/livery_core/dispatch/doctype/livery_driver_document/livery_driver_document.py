@@ -1,9 +1,10 @@
 """Livery Driver Document — licence/medical uploads from the driver app.
 
 Born PENDING; a human reviewer (review console) moves to VERIFIED or
-REJECTED. The compliance sweep reads VERIFIED documents' expiry_date as
-the driver's licence_expiry/medical_expiry — an unverified upload NEVER
-makes a driver compliant.
+REJECTED. A VERIFIED document's expiry_date is copied onto the Driver
+(licence -> Driver.expiry_date, medical -> livery_medical_expiry) when it
+is saved, and the daily compliance sweep also reads VERIFIED documents'
+expiry_date — an unverified upload NEVER makes a driver compliant.
 """
 
 from __future__ import annotations
@@ -27,7 +28,38 @@ def _fail(msg: str):
     raise ValueError(msg)
 
 
+DRIVER_FIELD = {"licence": "expiry_date", "medical": "livery_medical_expiry"}
+
+
+def driver_update(kind, verification, expiry_date) -> "dict | None":
+    """The Driver field to set from this document, or None (only VERIFIED
+    documents with an expiry date count)."""
+    if verification != "VERIFIED" or not expiry_date or kind not in DRIVER_FIELD:
+        return None
+    return {DRIVER_FIELD[kind]: expiry_date}
+
+
 class LiveryDriverDocument(Document):
+    def on_update(self):  # pragma: no cover — bench only
+        import frappe  # noqa: PLC0415
+        upd = driver_update(self.kind, self.verification, self.expiry_date)
+        if not upd or not frappe.db.exists("Driver", self.driver_id):
+            return
+        frappe.db.set_value("Driver", self.driver_id, upd)
+        from livery_core.adapters.compliance import (  # noqa: PLC0415
+            build_records, evaluate)
+        d = frappe.db.get_value(
+            "Driver", self.driver_id,
+            ["name", "expiry_date", "livery_medical_expiry", "livery_market"],
+            as_dict=True)
+        docs = frappe.get_all(
+            "Livery Driver Document",
+            filters={"driver_id": self.driver_id, "verification": "VERIFIED"},
+            fields=["driver_id", "kind", "expiry_date", "verification"])
+        st = evaluate(build_records([d], docs)[0], frappe.utils.getdate())
+        frappe.db.set_value("Driver", self.driver_id,
+                            "livery_compliance_valid", 1 if st.compliant else 0)
+
     def before_insert(self):
         # The key is always "<driver_id>:<kind>". The driver app sends it;
         # someone recording a document in the back office should not have

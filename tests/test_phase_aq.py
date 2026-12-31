@@ -61,7 +61,7 @@ def test_record_settlement_penny_check_enforced():
     doc2.gross_minor = 10000
     doc2.partner_minor = 7000
     doc2.operator_minor = 2999
-    with pytest.raises(ValueError, match="penny"):
+    with pytest.raises(ValueError, match="add up to the total"):
         doc2.validate()
 
 

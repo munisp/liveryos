@@ -5,11 +5,11 @@
     "dt": "Sales Order",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
-    "label": "Livery Booking ID",
+    "label": "Partner booking reference",
     "insert_after": "po_no",
     "read_only": 1,
     "unique": 0,
-    "description": "CE farm-in booking id — the join key between ERPNext commercial records and the partner seam (Phase AM)."
+    "description": "The same booking's reference at the concierge partner, filled in automatically."
   },
   {
     "doctype": "Custom Field",
@@ -17,7 +17,7 @@
     "dt": "Sales Order",
     "fieldname": "livery_pickup_at",
     "fieldtype": "Datetime",
-    "label": "Livery Pickup At",
+    "label": "Pickup time",
     "insert_after": "livery_booking_id",
     "read_only": 0
   },
@@ -27,7 +27,7 @@
     "dt": "Sales Order",
     "fieldname": "livery_service_class",
     "fieldtype": "Data",
-    "label": "Livery Service Class",
+    "label": "Service class",
     "insert_after": "livery_pickup_at",
     "read_only": 0
   },
@@ -37,7 +37,7 @@
     "dt": "Sales Order",
     "fieldname": "livery_cancel_reason",
     "fieldtype": "Small Text",
-    "label": "Livery Cancel Reason",
+    "label": "Cancellation reason",
     "insert_after": "livery_service_class",
     "read_only": 0
   },
@@ -47,11 +47,11 @@
     "dt": "Sales Invoice",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
-    "label": "Livery Booking ID",
+    "label": "Partner booking reference",
     "insert_after": "po_no",
     "read_only": 1,
     "unique": 0,
-    "description": "Carried from the Sales Order — lets invoice.paid events settle the CE farm-in projection (money thread)."
+    "description": "Copied from the booking, so the partner learns when the invoice is paid."
   },
   {
     "doctype": "Custom Field",
@@ -59,11 +59,11 @@
     "dt": "Payment Entry",
     "fieldname": "livery_booking_id",
     "fieldtype": "Data",
-    "label": "Livery Booking ID",
+    "label": "Partner booking reference",
     "insert_after": "reference_no",
     "read_only": 1,
     "unique": 0,
-    "description": "Copied from the referenced invoice at sync time; the invoice.paid event payload carries it to CE."
+    "description": "Copied from the invoice, so the partner learns about this payment."
   },
   {
     "doctype": "Custom Field",
@@ -115,7 +115,7 @@
     "label": "Payout method",
     "insert_after": "livery_payout_section",
     "options": "\nSEPA Instant\nMB WAY\nNIBSS NIP",
-    "description": "Portugal: SEPA Instant to an IBAN, or MB WAY to a Portuguese mobile. Nigeria: NIBSS NIP to a NUBAN."
+    "description": "An instant bank transfer to an IBAN, or MB WAY to a Portuguese mobile number."
   },
   {
     "doctype": "Custom Field",
@@ -176,6 +176,6 @@
     "label": "Bank check",
     "insert_after": "livery_payout_account_number",
     "read_only": 1,
-    "description": "Filled when the payout details are saved: Verification of Payee (Portugal) or NIP name enquiry (Nigeria)."
+    "description": "Filled in when the payout details are saved: the bank confirms the account holder's name."
   }
 ]

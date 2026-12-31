@@ -4,12 +4,14 @@ Frappe titles a record's breadcrumb with the first workspace of its module. Live
 modules (its own Dispatch module, and ERPNext's Selling, Accounts, HR, Buying ...), whose first workspaces are
 ERPNext's, now hidden. extend_bootinfo puts the LiveryOS workspaces first for every module behind a LiveryOS page,
 so a ride, booking or invoice reads "LiveryOS > Booking", or "Money > Invoice" when opened from Money.
+The desk script (public/js/liveryos-desk-8.js) then puts each page's own section first in its breadcrumb
+(TABS below), e.g. "Money > Invoice > ACC-SINV-...", from whichever ERPNext module the record comes.
 """
 
 import frappe
 
 HOME = "LiveryOS"
-# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-6.js) shows these as
+# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-8.js) shows these as
 # tabs across the top of every list in the section, and opens a section straight on its first tab.
 TABS = {
     "Rides and bookings": [("Rides", "Livery Ride"), ("Bookings", "Sales Order"), ("Travellers", "Livery Traveler"),
@@ -22,6 +24,19 @@ TABS = {
 }
 SECTIONS = list(TABS)
 DOCTYPES = [dt for tabs in TABS.values() for _, dt in tabs]
+# The search bar offers these lists (and reports on them) besides the sections' own pages; ERPNext's other
+# lists, settings pages and reports stay reachable by link but are not suggested (2026-12-31 manual fixes).
+SEARCH_EXTRA = ["Address", "Contact", "Item", "Employee"]
+
+
+def search_scope(reports):
+    """What the search bar may suggest. reports: [(name, ref_doctype), ...] -> report names kept are those
+    about a LiveryOS list."""
+    doctypes = list(dict.fromkeys(DOCTYPES + SEARCH_EXTRA))
+    keep = set(doctypes)
+    return {"doctypes": doctypes,
+            "reports": sorted({name for name, ref in reports if ref in keep}),
+            "workspaces": [HOME, *SECTIONS]}
 
 
 def liveryos_first(module_wise, modules, ours):
@@ -45,6 +60,8 @@ def tab_sections(can_read):
 
 def extend_bootinfo(bootinfo):
     bootinfo["liveryos_tabs"] = tab_sections(lambda dt: bool(frappe.has_permission(dt, "read")))
+    bootinfo["liveryos_search"] = search_scope(
+        frappe.get_all("Report", filters={"disabled": 0}, fields=["name", "ref_doctype"], as_list=True))
     ours = [w for w in [HOME, *SECTIONS] if frappe.db.exists("Workspace", w)]
     if not ours:
         return

@@ -195,7 +195,7 @@
   {
    "fieldname": "direction",
    "fieldtype": "Select",
-   "label": "Farm Direction",
+   "label": "Job passed to / from a partner",
    "options": "\nfarm_in\nfarm_out"
   },
   {
@@ -214,13 +214,13 @@
   {
    "fieldname": "quoted_minor",
    "fieldtype": "Int",
-   "label": "Quoted (minor units)",
-   "description": "In the currency's smallest unit (kobo, cents)."
+   "label": "Quoted (cents)",
+   "description": "In cents: 9500 means €95.00."
   },
   {
    "fieldname": "final_minor",
    "fieldtype": "Int",
-   "label": "Final (minor units)"
+   "label": "Final (cents)"
   },
   {
    "fieldname": "money_col",
@@ -229,7 +229,7 @@
   {
    "fieldname": "livery_tip_minor",
    "fieldtype": "Int",
-   "label": "Tip (minor)",
+   "label": "Tip (cents)",
    "read_only": 1
   },
   {
@@ -246,8 +246,8 @@
   {
    "fieldname": "driver_earning_minor",
    "fieldtype": "Int",
-   "label": "Driver earning (minor units)",
-   "description": "The chauffeur's share of this ride, in the smallest unit (kobo, cents)."
+   "label": "Driver earning (cents)",
+   "description": "The chauffeur's share of this ride, in cents."
   },
   {
    "fieldname": "pay_col",
@@ -279,7 +279,7 @@
    "fieldtype": "JSON",
    "label": "Captured Extras",
    "read_only": 1,
-   "description": "Driver-reported tolls/parking/waiting (Phase AO-2) — validated server-side, waiting is computed never typed."
+   "description": "Tolls, parking and waiting reported by the chauffeur. Waiting time is worked out by the system, never typed in."
   },
   {
    "fieldname": "refs_section",
@@ -325,7 +325,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-13 16:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Dispatch",
  "name": "Livery Ride",
