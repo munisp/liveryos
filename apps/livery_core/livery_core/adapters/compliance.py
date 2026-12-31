@@ -69,14 +69,65 @@ def sweep(records: list[ComplianceRecord], today: date,
             expiring.append(st)
         else:
             ok.append(st)
-    return {"total": len(records), "ok": len(ok),
+    return {"total": len(records), "ok": len(ok), "ok_list": ok,
             "expiring": expiring, "non_compliant": expired}
 
 
+def verified_expiries(documents) -> dict:
+    """{driver_id: {"licence": date, "medical": date}} from VERIFIED driver
+    documents only (latest expiry per kind). Pending or rejected uploads
+    never count."""
+    out: dict = {}
+    for d in documents:
+        if (d.get("verification") or "") != "VERIFIED":
+            continue
+        kind, exp, drv = d.get("kind"), d.get("expiry_date"), d.get("driver_id")
+        if kind not in ("licence", "medical") or not exp or not drv:
+            continue
+        cur = out.setdefault(drv, {}).get(kind)
+        if cur is None or exp > cur:
+            out[drv][kind] = exp
+    return out
+
+
+def build_records(drivers, documents=()) -> list:
+    """One ComplianceRecord per Driver. A VERIFIED document's expiry wins
+    over the date typed on the Driver (it is the evidence)."""
+    docs = verified_expiries(documents)
+    records = []
+    for d in drivers:
+        v = docs.get(d["name"], {})
+        records.append(ComplianceRecord(
+            driver_id=d["name"],
+            licence_expiry=v.get("licence") or d.get("expiry_date"),
+            medical_expiry=v.get("medical") or d.get("livery_medical_expiry"),
+            market=d.get("livery_market") or "PT",
+        ))
+    return records
+
+
+def validity_flags(result: dict) -> dict:
+    """{driver_id: 1|0} for EVERY chauffeur in a sweep result: 1 when all
+    dates are in date (expiring soon still counts as valid), else 0."""
+    flags = {st.driver_id: 0 for st in result["non_compliant"]}
+    for st in result["expiring"] + result.get("ok_list", []):
+        flags[st.driver_id] = 1
+    return flags
+
+
+def alert_recipients(fleet_managers) -> list:
+    """Compliance alerts go to the Fleet Managers; Administrator only when
+    there are none."""
+    users = sorted({u for u in fleet_managers
+                    if u and u not in ("Guest", "Administrator")})
+    return users or ["Administrator"]
+
+
 def check_chauffeur_expiry():  # pragma: no cover — bench only
-    """hooks.py daily target. Reads HRMS Driver/Employee expiry custom
-    fields, runs the sweep, creates Frappe Notifications for actionables,
-    and stamps livery_compliance_valid on the Driver for the board."""
+    """hooks.py daily target. Reads each Driver's licence/medical expiry
+    (a VERIFIED Livery Driver Document's expiry wins over the Driver's own
+    date), runs the sweep, alerts the Fleet Managers about actionables, and
+    stamps livery_compliance_valid on EVERY Driver for the board."""
     import frappe  # noqa: PLC0415
     from datetime import date as _date
 
@@ -84,29 +135,42 @@ def check_chauffeur_expiry():  # pragma: no cover — bench only
     drivers = frappe.get_all(
         "Driver",
         fields=["name", "expiry_date", "livery_medical_expiry",
-                "livery_market"],
+                "livery_market", "livery_compliance_valid"],
     )
-    records = [
-        ComplianceRecord(
-            driver_id=d["name"],
-            licence_expiry=d.get("expiry_date"),
-            medical_expiry=d.get("livery_medical_expiry"),
-            market=d.get("livery_market") or "PT",
-        )
-        for d in drivers
-    ]
-    result = sweep(records, today)
+    documents = frappe.get_all(
+        "Livery Driver Document",
+        filters={"verification": "VERIFIED"},
+        fields=["driver_id", "kind", "expiry_date", "verification"],
+    ) if frappe.db.exists("DocType", "Livery Driver Document") else []
+    result = sweep(build_records(drivers, documents), today)
+    current = {d["name"]: int(d.get("livery_compliance_valid") or 0)
+               for d in drivers}
+    for driver_id, flag in validity_flags(result).items():
+        if current.get(driver_id) != flag:
+            frappe.db.set_value("Driver", driver_id,
+                                "livery_compliance_valid", flag,
+                                update_modified=False)
+    managers = frappe.get_all(
+        "Has Role", filters={"role": "Fleet Manager", "parenttype": "User"},
+        pluck="parent")
+    enabled = set(frappe.get_all(
+        "User", filters={"enabled": 1, "name": ["in", managers or [""]]},
+        pluck="name"))
+    recipients = alert_recipients(enabled)
     for st in result["non_compliant"] + result["expiring"]:
-        frappe.get_doc({
-            "doctype": "Notification Log",
-            "subject": f"Chauffeur compliance: {st.driver_id} — {'; '.join(st.problems)}",
-            "for_user": "Administrator",
-            "type": "Alert",
-            "document_type": "Driver",
-            "document_name": st.driver_id,
-        }).insert(ignore_permissions=True)
-        frappe.db.set_value("Driver", st.driver_id,
-                            "livery_compliance_valid", 1 if st.compliant else 0)
+        for user in recipients:
+            frappe.get_doc({
+                "doctype": "Notification Log",
+                "subject": f"Chauffeur compliance: {st.driver_id} — {'; '.join(st.problems)}",
+                "for_user": user,
+                "type": "Alert",
+                "document_type": "Driver",
+                "document_name": st.driver_id,
+            }).insert(ignore_permissions=True)
     for st in result["non_compliant"]:
         frappe.logger("livery.compliance").warning(
             f"{st.driver_id} NON-COMPLIANT: {'; '.join(st.problems)}")
+    frappe.db.commit()
+    return {"total": result["total"], "ok": result["ok"],
+            "expiring": len(result["expiring"]),
+            "non_compliant": len(result["non_compliant"])}
