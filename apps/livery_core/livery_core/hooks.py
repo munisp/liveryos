@@ -21,6 +21,9 @@ website_context = {
     "favicon": "/assets/livery_core/images/liveryos-mark.svg",
     "splash_image": "/assets/livery_core/images/liveryos-mark.svg",
 }
+# 2026-12-31 navigation: breadcrumbs follow LiveryOS's sidebar; the "Select an app" screen opens LiveryOS.
+extend_bootinfo = ["livery_core.setup.navigation.extend_bootinfo"]
+website_redirects = [{"source": "/apps", "target": "/app/liveryos"}]
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]
