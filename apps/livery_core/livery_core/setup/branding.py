@@ -22,7 +22,7 @@ HIDDEN_WORKSPACES = [
     "Support", "Website", "ERPNext Integrations", "Build", "Tools",
     # 2026-12-31: the rest of ERPNext's sidebar; what LiveryOS needs from them is in its own sections.
     "Accounting", "Payables", "Receivables", "Financial Reports", "Selling", "CRM",
-    "ERPNext Settings", "Integrations", "Users",
+    "ERPNext Settings", "Integrations", "Users", "Welcome Workspace",
 ]
 
 

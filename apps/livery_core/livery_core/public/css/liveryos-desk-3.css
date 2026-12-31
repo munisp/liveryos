@@ -68,3 +68,9 @@
 [data-theme="light"] .widget.shortcut-widget-box { border: 1px solid var(--liv-line); box-shadow: 0 1px 2px rgba(43, 43, 40, 0.05); }
 [data-theme="light"] .widget.shortcut-widget-box:hover { border-color: var(--liv-accent); }
 [data-theme="light"] .widget.links-widget-box { border: 1px solid var(--liv-line); }
+
+/* 2026-12-31 navigation: LiveryOS's sections always show under it in the sidebar (no fold-out arrow), and
+   Frappe's "PUBLIC" heading above them is dropped: LiveryOS is the only thing in the sidebar. */
+.desk-sidebar .standard-sidebar-label { display: none !important; }
+.desk-sidebar .sidebar-item-container[item-name="LiveryOS"] > .sidebar-child-item.hidden { display: block !important; }
+.desk-sidebar .sidebar-item-container[item-name="LiveryOS"] .drop-icon { display: none !important; }
