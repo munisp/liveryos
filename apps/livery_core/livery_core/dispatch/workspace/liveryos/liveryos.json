@@ -11,8 +11,20 @@
  "sequence_id": 0.5,
  "for_user": "",
  "parent_page": "",
- "hide_custom": 0,
- "content": "[{\"id\": \"212a3e0dab\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"b66d92aae8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rides in progress\", \"col\": 3}}, {\"id\": \"968a8f17c0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Waiting for a driver\", \"col\": 3}}, {\"id\": \"7ea4374ac6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 3}}, {\"id\": \"29fe307992\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Bookings\", \"col\": 3}}, {\"id\": \"6d01c745e8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Clients\", \"col\": 3}}, {\"id\": \"be09817350\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Chauffeurs\", \"col\": 3}}, {\"id\": \"fe9127464d\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Fleet\", \"col\": 3}}, {\"id\": \"d2177ef63f\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Lost & found\", \"col\": 3}}, {\"id\": \"2a06e05c19\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"80c91b7e07\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Everything else</b></span>\", \"col\": 12}}, {\"id\": \"9d169cfd55\", \"type\": \"card\", \"data\": {\"card_name\": \"Operations\", \"col\": 4}}, {\"id\": \"84180026af\", \"type\": \"card\", \"data\": {\"card_name\": \"Chauffeurs & fleet\", \"col\": 4}}, {\"id\": \"feeaf05055\", \"type\": \"card\", \"data\": {\"card_name\": \"Money\", \"col\": 4}}, {\"id\": \"8f04711a22\", \"type\": \"card\", \"data\": {\"card_name\": \"Partners & clients\", \"col\": 4}}]",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
  "shortcuts": [
   {
    "type": "DocType",
@@ -43,46 +55,36 @@
   },
   {
    "type": "DocType",
-   "link_to": "Sales Order",
-   "label": "Bookings",
-   "doc_view": "List",
-   "color": "Grey"
-  },
-  {
-   "type": "DocType",
-   "link_to": "Customer",
-   "label": "Clients",
-   "doc_view": "List",
-   "color": "Grey"
-  },
-  {
-   "type": "DocType",
-   "link_to": "Driver",
-   "label": "Chauffeurs",
-   "doc_view": "List",
-   "color": "Grey"
-  },
-  {
-   "type": "DocType",
-   "link_to": "Vehicle",
-   "label": "Fleet",
-   "doc_view": "List",
-   "color": "Grey"
-  },
-  {
-   "type": "DocType",
    "link_to": "Livery Lost Found",
-   "label": "Lost & found",
+   "label": "Lost & found to return",
    "doc_view": "List",
-   "color": "Grey",
+   "color": "Yellow",
    "stats_filter": "[[\"Livery Lost Found\", \"status\", \"not in\", [\"RETURNED\", \"CLOSED_NOT_FOUND\", \"DISPOSED\"], false]]",
    "format": "{} open"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Driver Document",
+   "label": "Documents to check",
+   "doc_view": "List",
+   "color": "Purple",
+   "stats_filter": "[[\"Livery Driver Document\", \"verification\", \"=\", \"PENDING\", false]]",
+   "format": "{} pending"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Payout Batch",
+   "label": "Payouts to approve",
+   "doc_view": "List",
+   "color": "Green",
+   "stats_filter": "[[\"Livery Payout Batch\", \"status\", \"=\", \"DRAFT\", false]]",
+   "format": "{} draft"
   }
  ],
  "links": [
   {
    "type": "Card Break",
-   "label": "Operations",
+   "label": "Rides and bookings",
    "hidden": 0,
    "is_query_report": 0,
    "link_count": 4,
@@ -134,7 +136,7 @@
   },
   {
    "type": "Card Break",
-   "label": "Chauffeurs & fleet",
+   "label": "Chauffeurs and fleet",
    "hidden": 0,
    "is_query_report": 0,
    "link_count": 3,
@@ -164,7 +166,7 @@
   },
   {
    "type": "Link",
-   "label": "Fleet",
+   "label": "Cars",
    "link_type": "DocType",
    "link_to": "Vehicle",
    "hidden": 0,
@@ -178,7 +180,7 @@
    "label": "Money",
    "hidden": 0,
    "is_query_report": 0,
-   "link_count": 4,
+   "link_count": 5,
    "onboard": 0
   },
   {
@@ -216,6 +218,17 @@
   },
   {
    "type": "Link",
+   "label": "Instant payouts",
+   "link_type": "DocType",
+   "link_to": "Livery Instant Payout",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
    "label": "Partner settlements",
    "link_type": "DocType",
    "link_to": "Livery Farm Settlement",
@@ -227,7 +240,7 @@
   },
   {
    "type": "Card Break",
-   "label": "Partners & clients",
+   "label": "Clients and partners",
    "hidden": 0,
    "is_query_report": 0,
    "link_count": 3,
@@ -257,9 +270,9 @@
   },
   {
    "type": "Link",
-   "label": "Event outbox",
+   "label": "Leads",
    "link_type": "DocType",
-   "link_to": "Livery Event Outbox",
+   "link_to": "Lead",
    "hidden": 0,
    "is_query_report": 0,
    "link_count": 0,
@@ -267,17 +280,5 @@
    "dependencies": ""
   }
  ],
- "charts": [],
- "number_cards": [],
- "quick_lists": [],
- "custom_blocks": [],
- "roles": [],
- "restrict_to_domain": "",
- "creation": "2026-12-13 09:00:00.000000",
- "modified": "2026-12-13 09:00:00.000000",
- "modified_by": "Administrator",
- "owner": "Administrator",
- "docstatus": 0,
- "idx": 0,
- "type": "Workspace"
+ "content": "[{\"id\": \"86ec9f1a62\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"331765bb69\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rides in progress\", \"col\": 4}}, {\"id\": \"541d4d2bfd\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Waiting for a driver\", \"col\": 4}}, {\"id\": \"3d0e852964\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 4}}, {\"id\": \"4ee0f554ac\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Lost & found to return\", \"col\": 4}}, {\"id\": \"97f1a5d2d8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Documents to check\", \"col\": 4}}, {\"id\": \"e49b043fb3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payouts to approve\", \"col\": 4}}, {\"id\": \"e8c5e5be4d\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"b281611878\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Go to</b></span>\", \"col\": 12}}, {\"id\": \"861046f8e0\", \"type\": \"card\", \"data\": {\"card_name\": \"Rides and bookings\", \"col\": 3}}, {\"id\": \"191bcc52be\", \"type\": \"card\", \"data\": {\"card_name\": \"Chauffeurs and fleet\", \"col\": 3}}, {\"id\": \"d36edb3af9\", \"type\": \"card\", \"data\": {\"card_name\": \"Money\", \"col\": 3}}, {\"id\": \"622dae14bc\", \"type\": \"card\", \"data\": {\"card_name\": \"Clients and partners\", \"col\": 3}}]"
 }

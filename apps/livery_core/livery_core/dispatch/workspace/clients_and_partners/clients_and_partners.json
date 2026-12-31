@@ -1,0 +1,95 @@
+{
+ "doctype": "Workspace",
+ "name": "Clients and partners",
+ "label": "Clients and partners",
+ "title": "Clients and partners",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "customer",
+ "indicator_color": "",
+ "sequence_id": 0.54,
+ "for_user": "",
+ "parent_page": "LiveryOS",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Customer",
+   "label": "Clients",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Supplier",
+   "label": "Affiliate partners",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Lead",
+   "label": "Leads",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Clients and partners",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 3,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Clients",
+   "link_type": "DocType",
+   "link_to": "Customer",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Affiliate partners",
+   "link_type": "DocType",
+   "link_to": "Supplier",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Leads",
+   "link_type": "DocType",
+   "link_to": "Lead",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "content": "[{\"id\": \"304ba0a22a\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Clients and partners</b></span>\", \"col\": 12}}, {\"id\": \"19cc482f4b\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Clients\", \"col\": 4}}, {\"id\": \"ff5ac77538\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Affiliate partners\", \"col\": 4}}, {\"id\": \"7c8d0a5046\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Leads\", \"col\": 4}}]"
+}

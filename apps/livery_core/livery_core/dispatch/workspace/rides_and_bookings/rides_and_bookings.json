@@ -1,0 +1,113 @@
+{
+ "doctype": "Workspace",
+ "name": "Rides and bookings",
+ "label": "Rides and bookings",
+ "title": "Rides and bookings",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "list",
+ "indicator_color": "",
+ "sequence_id": 0.51,
+ "for_user": "",
+ "parent_page": "LiveryOS",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Livery Ride",
+   "label": "Rides",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Sales Order",
+   "label": "Bookings",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Traveler",
+   "label": "Travellers",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Lost Found",
+   "label": "Lost & found",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Rides and bookings",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 4,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Rides",
+   "link_type": "DocType",
+   "link_to": "Livery Ride",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Bookings",
+   "link_type": "DocType",
+   "link_to": "Sales Order",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Travellers",
+   "link_type": "DocType",
+   "link_to": "Livery Traveler",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Lost & found",
+   "link_type": "DocType",
+   "link_to": "Livery Lost Found",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "content": "[{\"id\": \"9a3f1ce33e\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Rides and bookings</b></span>\", \"col\": 12}}, {\"id\": \"9722f2cbbd\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rides\", \"col\": 4}}, {\"id\": \"eea7094112\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Bookings\", \"col\": 4}}, {\"id\": \"3397c0d8b5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Travellers\", \"col\": 4}}, {\"id\": \"cad069dc7b\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Lost & found\", \"col\": 4}}]"
+}

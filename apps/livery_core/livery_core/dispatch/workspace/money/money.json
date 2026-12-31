@@ -1,0 +1,131 @@
+{
+ "doctype": "Workspace",
+ "name": "Money",
+ "label": "Money",
+ "title": "Money",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "accounting",
+ "indicator_color": "",
+ "sequence_id": 0.53,
+ "for_user": "",
+ "parent_page": "LiveryOS",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Sales Invoice",
+   "label": "Invoices",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Payment Entry",
+   "label": "Payments",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Payout Batch",
+   "label": "Driver payouts",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Instant Payout",
+   "label": "Instant payouts",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Farm Settlement",
+   "label": "Partner settlements",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Money",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 5,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Invoices",
+   "link_type": "DocType",
+   "link_to": "Sales Invoice",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Payments",
+   "link_type": "DocType",
+   "link_to": "Payment Entry",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Driver payouts",
+   "link_type": "DocType",
+   "link_to": "Livery Payout Batch",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Instant payouts",
+   "link_type": "DocType",
+   "link_to": "Livery Instant Payout",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Partner settlements",
+   "link_type": "DocType",
+   "link_to": "Livery Farm Settlement",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "content": "[{\"id\": \"40f93ff6d0\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Money</b></span>\", \"col\": 12}}, {\"id\": \"3139fa8a55\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Invoices\", \"col\": 4}}, {\"id\": \"7bc8cbfe68\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 4}}, {\"id\": \"481b2cfa30\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Driver payouts\", \"col\": 4}}, {\"id\": \"5946cb8873\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Instant payouts\", \"col\": 4}}, {\"id\": \"d568550814\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Partner settlements\", \"col\": 4}}]"
+}

@@ -13,7 +13,7 @@ required_apps = ["erpnext"]
 # office, plus a LiveryOS home workspace (dispatch/workspace/liveryos).
 app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
 # Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
-app_include_css = "/assets/livery_core/css/liveryos-desk-2.css"
+app_include_css = "/assets/livery_core/css/liveryos-desk-3.css"
 app_include_js = "/assets/livery_core/js/liveryos-desk-1.js"
 web_include_css = "/assets/livery_core/css/liveryos-web-4.css"
 web_include_js = "/assets/livery_core/js/liveryos-web-1.js"
@@ -21,6 +21,9 @@ website_context = {
     "favicon": "/assets/livery_core/images/liveryos-mark.svg",
     "splash_image": "/assets/livery_core/images/liveryos-mark.svg",
 }
+# 2026-12-31 navigation: breadcrumbs follow LiveryOS's sidebar; the "Select an app" screen opens LiveryOS.
+extend_bootinfo = ["livery_core.setup.navigation.extend_bootinfo"]
+website_redirects = [{"source": "/apps", "target": "/app/liveryos"}]
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]

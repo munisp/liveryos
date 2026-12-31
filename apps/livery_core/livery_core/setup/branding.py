@@ -4,7 +4,11 @@ ERPNext ships as a general business suite. LiveryOS only uses part of it, so:
 - the app name, logo and favicon say LiveryOS (sign-in page, navbar, browser tab);
 - ERPNext's getting-started guide is switched off;
 - workspaces LiveryOS does not use are hidden from the sidebar (a System Manager
-  can show them again from the Workspace list: untick "Is Hidden").
+  can show them again from the Workspace list: untick "Is Hidden"); LiveryOS's own
+  sections sit under the LiveryOS workspace, and Admin holds users and logs;
+- signing in opens LiveryOS straight away (no "Select an app" screen);
+- the desk calls ERPNext's records by LiveryOS's words (translations/en.csv:
+  Sales Order -> Booking, Customer -> Client, Livery Ride -> Ride, ...).
 Nothing is deleted.
 """
 
@@ -16,6 +20,9 @@ LOGO = "/assets/livery_core/images/liveryos-mark.svg"
 HIDDEN_WORKSPACES = [
     "Home", "Buying", "Stock", "Assets", "Manufacturing", "Quality", "Projects",
     "Support", "Website", "ERPNext Integrations", "Build", "Tools",
+    # 2026-12-31: the rest of ERPNext's sidebar; what LiveryOS needs from them is in its own sections.
+    "Accounting", "Payables", "Receivables", "Financial Reports", "Selling", "CRM",
+    "ERPNext Settings", "Integrations", "Users", "Welcome Workspace",
 ]
 
 
@@ -34,7 +41,7 @@ def apply():
     # allow_error_traceback=0: operators get the plain message, never a
     # Python traceback (it still goes to the Error Log for us).
     _set_single("System Settings", {"app_name": "LiveryOS", "enable_onboarding": 0,
-                                    "allow_error_traceback": 0})
+                                    "allow_error_traceback": 0, "default_app": "livery_core"})
     for name in HIDDEN_WORKSPACES:
         if frappe.db.exists("Workspace", name):
             frappe.db.set_value("Workspace", name, "is_hidden", 1, update_modified=False)

@@ -1,0 +1,95 @@
+{
+ "doctype": "Workspace",
+ "name": "Chauffeurs and fleet",
+ "label": "Chauffeurs and fleet",
+ "title": "Chauffeurs and fleet",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "users",
+ "indicator_color": "",
+ "sequence_id": 0.52,
+ "for_user": "",
+ "parent_page": "LiveryOS",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Driver",
+   "label": "Chauffeurs",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Driver Document",
+   "label": "Driver documents",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Vehicle",
+   "label": "Cars",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Chauffeurs and fleet",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 3,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Chauffeurs",
+   "link_type": "DocType",
+   "link_to": "Driver",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Driver documents",
+   "link_type": "DocType",
+   "link_to": "Livery Driver Document",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Cars",
+   "link_type": "DocType",
+   "link_to": "Vehicle",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "content": "[{\"id\": \"5ad17f8821\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Chauffeurs and fleet</b></span>\", \"col\": 12}}, {\"id\": \"5e96ccc525\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Chauffeurs\", \"col\": 4}}, {\"id\": \"dfbc630315\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Driver documents\", \"col\": 4}}, {\"id\": \"41aa308a28\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Cars\", \"col\": 4}}]"
+}

@@ -1,0 +1,113 @@
+{
+ "doctype": "Workspace",
+ "name": "Admin",
+ "label": "Admin",
+ "title": "Admin",
+ "module": "Dispatch",
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "setting",
+ "indicator_color": "",
+ "sequence_id": 0.55,
+ "for_user": "",
+ "parent_page": "LiveryOS",
+ "hide_custom": 1,
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [],
+ "restrict_to_domain": "",
+ "creation": "2026-12-31 09:00:00.000000",
+ "modified": "2026-12-31 09:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "type": "Workspace",
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "User",
+   "label": "Users",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Livery Event Outbox",
+   "label": "Event outbox",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Error Log",
+   "label": "Error log",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "Company",
+   "label": "Company",
+   "doc_view": "List",
+   "color": "Grey"
+  }
+ ],
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Admin",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 4,
+   "onboard": 0
+  },
+  {
+   "type": "Link",
+   "label": "Users",
+   "link_type": "DocType",
+   "link_to": "User",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Event outbox",
+   "link_type": "DocType",
+   "link_to": "Livery Event Outbox",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Error log",
+   "link_type": "DocType",
+   "link_to": "Error Log",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  },
+  {
+   "type": "Link",
+   "label": "Company",
+   "link_type": "DocType",
+   "link_to": "Company",
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "dependencies": ""
+  }
+ ],
+ "content": "[{\"id\": \"d3cb8c1fdc\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Admin</b></span>\", \"col\": 12}}, {\"id\": \"ff54617e1d\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Users\", \"col\": 4}}, {\"id\": \"a5dfaf7926\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Event outbox\", \"col\": 4}}, {\"id\": \"8bb02d9bb6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Error log\", \"col\": 4}}, {\"id\": \"6ad7ebbb8d\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Company\", \"col\": 4}}]"
+}
