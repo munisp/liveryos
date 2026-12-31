@@ -25,3 +25,17 @@ def test_input_is_not_changed():
     src = {"Selling": ["Selling"]}
     nav.liveryos_first(src, ["Selling"], ["LiveryOS"])
     assert src == {"Selling": ["Selling"]}
+
+
+def test_tab_sections_keep_order_and_drop_pages_the_user_cannot_open():
+    nav = _nav()
+    out = nav.tab_sections(lambda dt: dt not in {"Payment Entry", "User", "Livery Event Outbox", "Error Log", "Company"})
+    assert [s["section"] for s in out] == ["Rides and bookings", "Chauffeurs and fleet", "Money", "Clients and partners"]
+    money = next(s for s in out if s["section"] == "Money")
+    assert [t["label"] for t in money["tabs"]] == ["Invoices", "Driver payouts", "Instant payouts", "Partner settlements"]
+    assert out[0]["tabs"][0] == {"label": "Rides", "doctype": "Livery Ride"}
+
+
+def test_every_doctype_has_one_section():
+    nav = _nav()
+    assert len(nav.DOCTYPES) == len(set(nav.DOCTYPES)) == 19
