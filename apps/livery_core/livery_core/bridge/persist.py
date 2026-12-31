@@ -64,6 +64,9 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     payload TEXT NOT NULL, occurred_at TEXT NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT,
     published_at TEXT, dead_lettered_at TEXT);
+CREATE TABLE IF NOT EXISTS fleets (
+    fleet_id TEXT PRIMARY KEY, name TEXT NOT NULL, market TEXT NOT NULL,
+    ce_business_id TEXT NOT NULL, created_at TEXT NOT NULL);
 """
 
 
@@ -174,6 +177,31 @@ class SqliteSeamStore(ApiKeyStore):
                 (key, value[0], json.dumps(value[1]),
                  self._clock() + ttl_s))
             self._db.commit()
+
+    # -- fleets set up for Concierge businesses (bridge/fleets.py) --------
+    def put_fleet(self, f) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT OR REPLACE INTO fleets VALUES (?,?,?,?,?)",
+                (f.fleet_id, f.name, f.market, f.ce_business_id,
+                 _iso(f.created_at)))
+            self._db.commit()
+
+    def _row_to_fleet(self, r):
+        from .fleets import Fleet
+        return Fleet(fleet_id=r[0], name=r[1], market=r[2],
+                     ce_business_id=r[3], created_at=_dt(r[4]))
+
+    def get_fleet(self, fleet_id: str):
+        with self._lock:
+            r = self._db.execute("SELECT * FROM fleets WHERE fleet_id=?",
+                                 (fleet_id,)).fetchone()
+        return self._row_to_fleet(r) if r else None
+
+    def list_fleets(self) -> list:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM fleets").fetchall()
+        return [self._row_to_fleet(r) for r in rows]
 
     # -- api keys (ApiKeyStore contract) -----------------------------------
     def put(self, key: ApiKey) -> None:
