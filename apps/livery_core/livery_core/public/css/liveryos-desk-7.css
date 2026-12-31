@@ -75,7 +75,7 @@
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] > .sidebar-child-item.hidden { display: block !important; }
 .desk-sidebar .sidebar-item-container[item-name="LiveryOS"] .drop-icon { display: none !important; }
 
-/* 2026-12-31 tabs: a section's pages as tabs under the page title (public/js/liveryos-desk-6.js). */
+/* 2026-12-31 tabs: a section's pages as tabs under the page title (public/js/liveryos-desk-7.js). */
 .lv-tabs { border-bottom: 1px solid var(--border-color); margin-bottom: 12px; background: transparent; }
 .lv-tabs-inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .lv-tabs-inner::-webkit-scrollbar { display: none; }
@@ -92,7 +92,7 @@
 .lv-tab.active .lv-tab-count { background: var(--liv-accent-soft, #f3ecdf); color: var(--liv-accent, #8a6d3b); }
 
 /* 2026-12-31 sidebar: on a desktop the sidebar is always open and there is no menu (☰) button; LiveryOS's
-   sections sit at the top of it on every list and record (public/js/liveryos-desk-6.js). Phones keep the
+   sections sit at the top of it on every list and record (public/js/liveryos-desk-7.js). Phones keep the
    menu button, which is how the sidebar opens there. */
 @media (min-width: 992px) {
   .page-head .sidebar-toggle-btn { display: none !important; }
@@ -110,3 +110,11 @@
 .lv-side-item:focus-visible { outline: 2px solid var(--liv-accent, #8a6d3b); outline-offset: -2px; }
 .lv-side-icon { display: inline-flex; width: 18px; color: var(--text-muted); }
 .lv-side-icon svg { width: 16px; height: 16px; }
+
+/* 2026-12-31 manual fixes: a booking's Create menu offers only what a livery business uses (no stock or
+   purchasing documents). */
+.page-container[data-page-route="Sales Order"] .inner-group-button[data-label="Create"] .dropdown-item[data-label="Delivery%20Note"],
+.page-container[data-page-route="Sales Order"] .inner-group-button[data-label="Create"] .dropdown-item[data-label="Material%20Request"],
+.page-container[data-page-route="Sales Order"] .inner-group-button[data-label="Create"] .dropdown-item[data-label="Request%20for%20Raw%20Materials"],
+.page-container[data-page-route="Sales Order"] .inner-group-button[data-label="Create"] .dropdown-item[data-label="Purchase%20Order"],
+.page-container[data-page-route="Sales Order"] .inner-group-button[data-label="Create"] .dropdown-item[data-label="Work%20Order"] { display: none !important; }

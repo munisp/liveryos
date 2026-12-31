@@ -39,3 +39,14 @@ def test_tab_sections_keep_order_and_drop_pages_the_user_cannot_open():
 def test_every_doctype_has_one_section():
     nav = _nav()
     assert len(nav.DOCTYPES) == len(set(nav.DOCTYPES)) == 19
+
+
+def test_search_scope_keeps_livery_lists_and_their_reports_only():
+    nav = _nav()
+    out = nav.search_scope([("Accounts Receivable", "Sales Invoice"), ("Consolidated Financial Statement", "GL Entry"),
+                            ("Ride board", "Livery Ride"), ("Stock Ledger", "Stock Ledger Entry")])
+    assert out["reports"] == ["Accounts Receivable", "Ride board"]
+    for dt in nav.DOCTYPES:
+        assert dt in out["doctypes"]
+    assert "South Africa VAT Settings" not in out["doctypes"]
+    assert out["workspaces"][0] == "LiveryOS" and "Money" in out["workspaces"]

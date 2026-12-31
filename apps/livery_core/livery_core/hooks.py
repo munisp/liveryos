@@ -13,8 +13,8 @@ required_apps = ["erpnext"]
 # office, plus a LiveryOS home workspace (dispatch/workspace/liveryos).
 app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
 # Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
-app_include_css = "/assets/livery_core/css/liveryos-desk-6.css"
-app_include_js = "/assets/livery_core/js/liveryos-desk-6.js"
+app_include_css = "/assets/livery_core/css/liveryos-desk-7.css"
+app_include_js = "/assets/livery_core/js/liveryos-desk-7.js"
 web_include_css = "/assets/livery_core/css/liveryos-web-4.css"
 web_include_js = "/assets/livery_core/js/liveryos-web-1.js"
 website_context = {
@@ -23,12 +23,14 @@ website_context = {
 }
 # 2026-12-31 navigation: breadcrumbs follow LiveryOS's sidebar; the "Select an app" screen opens LiveryOS.
 extend_bootinfo = ["livery_core.setup.navigation.extend_bootinfo"]
+# The Users list starts unfiltered (public/js/user_list_liveryos.js).
+doctype_list_js = {"User": "public/js/user_list_liveryos.js"}
 website_redirects = [{"source": "/apps", "target": "/app/liveryos"}]
 add_to_apps_screen = [
     {"name": "livery_core", "logo": "/assets/livery_core/images/liveryos-mark.svg", "title": "LiveryOS", "route": "/app/liveryos"}
 ]
 after_migrate = ["livery_core.setup.branding.apply", "livery_core.setup.roles.apply",
-                 "livery_core.setup.auth.apply"]
+                 "livery_core.setup.auth.apply", "livery_core.setup.lists.apply"]
 
 # Sign-in is Keycloak only: Frappe's other ways in (passwords, e-mail links, sign-up, other
 # social providers, Frappe as an OAuth provider) answer 403. See livery_core/sign_in.py.
