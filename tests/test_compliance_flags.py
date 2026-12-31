@@ -63,3 +63,10 @@ def test_driver_update_from_document():
 def test_alerts_go_to_fleet_managers():
     assert alert_recipients(["b@x.pt", "a@x.pt", "Administrator"]) == ["a@x.pt", "b@x.pt"]
     assert alert_recipients([]) == ["Administrator"]
+
+
+def test_sweep_leaves_the_transaction_to_its_caller():
+    # The scheduler commits after the job; a caller (e.g. a check that rolls back) keeps its own transaction.
+    src = (Path(__file__).resolve().parent.parent / "apps" / "livery_core" / "livery_core" / "adapters"
+           / "compliance.py").read_text()
+    assert "db.commit(" not in src

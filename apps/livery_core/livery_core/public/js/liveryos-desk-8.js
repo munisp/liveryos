@@ -172,7 +172,10 @@
   if (B && B.set_workspace_breadcrumb) {
     var own = B.set_workspace_breadcrumb;
     B.set_workspace_breadcrumb = function (crumbs) {
-      var s = crumbs && crumbs.doctype && sectionOf(crumbs.doctype);
+      // Some ERPNext lists (Company) set a module crumb with no doctype; the page's own doctype is in the route.
+      var route = frappe.get_route() || [];
+      var dt = (crumbs && crumbs.doctype) || (["List", "Form", "Tree", "Report"].indexOf(route[0]) !== -1 ? route[1] : null);
+      var s = dt && sectionOf(dt);
       if (s) {
         this.append_breadcrumb_element("/app/" + frappe.router.slug(s.section), __(s.section));
         return;
@@ -212,12 +215,18 @@
   var names = null, loading = null;
   function loadNames() {
     if (loading) return loading;
-    loading = frappe.db.get_list("Driver", { fields: ["name", "full_name"], limit: 0 }).then(function (rows) {
-      names = {};
-      (rows || []).forEach(function (r) { names[r.name] = r.full_name; });
-      var l = window.cur_list;
-      if (l && l.refresh && l.doctype && LISTS[l.doctype]) l.refresh();
-    }).catch(function () { names = {}; });
+    loading = frappe.db.get_list("Driver", { fields: ["name", "full_name"], limit: 0 })
+      .catch(function () { return []; })
+      .then(function (rows) {
+        names = {};
+        (rows || []).forEach(function (r) { names[r.name] = r.full_name; });
+        var l = window.cur_list || (frappe.container && frappe.container.page && frappe.container.page.list_view);
+        try {
+          if (l && l.doctype && LISTS[l.doctype] && l.data && l.data.length) {
+            if (l.render) l.render(); else if (l.refresh) l.refresh();
+          }
+        } catch (e) { /* the next refresh shows names */ }
+      });
     return loading;
   }
   function chauffeur(value) {
@@ -239,6 +248,8 @@
     "Livery Farm Settlement": { add_fields: ["currency"],
                                 formatters: { gross_minor: money, partner_minor: money, operator_minor: money } },
   };
+  // Names load once at start-up, so lists usually draw with them straight away.
+  $(document).on("app_ready", function () { if (frappe.model.can_read("Driver")) loadNames(); });
   frappe.listview_settings = frappe.listview_settings || {};
   Object.keys(LISTS).forEach(function (dt) {
     var mine = LISTS[dt], cur = frappe.listview_settings[dt] || {};

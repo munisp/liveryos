@@ -13,8 +13,8 @@ required_apps = ["erpnext"]
 # office, plus a LiveryOS home workspace (dispatch/workspace/liveryos).
 app_logo_url = "/assets/livery_core/images/liveryos-mark.svg"
 # Bump the number in the CSS file names on every change: Cloudflare caches /assets by path.
-app_include_css = "/assets/livery_core/css/liveryos-desk-7.css"
-app_include_js = "/assets/livery_core/js/liveryos-desk-7.js"
+app_include_css = "/assets/livery_core/css/liveryos-desk-8.css"
+app_include_js = "/assets/livery_core/js/liveryos-desk-8.js"
 web_include_css = "/assets/livery_core/css/liveryos-web-4.css"
 web_include_js = "/assets/livery_core/js/liveryos-web-1.js"
 website_context = {

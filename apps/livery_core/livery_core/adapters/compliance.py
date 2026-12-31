@@ -170,7 +170,8 @@ def check_chauffeur_expiry():  # pragma: no cover — bench only
     for st in result["non_compliant"]:
         frappe.logger("livery.compliance").warning(
             f"{st.driver_id} NON-COMPLIANT: {'; '.join(st.problems)}")
-    frappe.db.commit()
+    # No commit here: the scheduler commits after the job (and a caller's
+    # transaction stays its own to roll back).
     return {"total": result["total"], "ok": result["ok"],
             "expiring": len(result["expiring"]),
             "non_compliant": len(result["non_compliant"])}

@@ -4,14 +4,14 @@ Frappe titles a record's breadcrumb with the first workspace of its module. Live
 modules (its own Dispatch module, and ERPNext's Selling, Accounts, HR, Buying ...), whose first workspaces are
 ERPNext's, now hidden. extend_bootinfo puts the LiveryOS workspaces first for every module behind a LiveryOS page,
 so a ride, booking or invoice reads "LiveryOS > Booking", or "Money > Invoice" when opened from Money.
-The desk script (public/js/liveryos-desk-7.js) then puts each page's own section first in its breadcrumb
+The desk script (public/js/liveryos-desk-8.js) then puts each page's own section first in its breadcrumb
 (TABS below), e.g. "Money > Invoice > ACC-SINV-...", from whichever ERPNext module the record comes.
 """
 
 import frappe
 
 HOME = "LiveryOS"
-# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-7.js) shows these as
+# Each sidebar section and its pages, in tab order. The desk script (public/js/liveryos-desk-8.js) shows these as
 # tabs across the top of every list in the section, and opens a section straight on its first tab.
 TABS = {
     "Rides and bookings": [("Rides", "Livery Ride"), ("Bookings", "Sales Order"), ("Travellers", "Livery Traveler"),
